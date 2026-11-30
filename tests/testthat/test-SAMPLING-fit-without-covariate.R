@@ -11,7 +11,7 @@ samplings <- list(
   list(name = "node", psi = 0.5, class = "nodeSampling_fit", k = log(N)),
   list(name = "double-standard", psi =  c(.3, .6), class = "doubleStandardSampling_fit", k = log(N * (N-1)/2)),
   list(name = "block-node", psi = c(.3, .5, .7), class = "blockNodeSampling_fit", k = log(N)),
-  list(name = "block-dyad", psi = psi <- matrix(.5,3,3) + diag(3)*.3, class = "blockDyadSampling_fit", k = log(N * (N-1)/2)),
+  list(name = "block-dyad", psi = psi <- matrix(.5,3,3) + diag(3)*.3, class = "blockDyadSampling_fit", k = log(N * (N-1)/2), df = 6), # symmetric psi
   list(name = "degree", psi = c(-.05, .01), class = "degreeSampling_fit", k = log(N))
 )
 
@@ -37,8 +37,9 @@ test_that("Consistency of sampling fit for undirected bernoulli without covariat
     )
 
     expect_is(fittedSampling, sampling$class)
-    expect_equal(fittedSampling$df, length(sampling$psi))
-    expect_equal(fittedSampling$penalty, sampling$k * length(sampling$psi))
+    df <- if (is.null(sampling$df)) length(sampling$psi) else sampling$df
+    expect_equal(fittedSampling$df, df)
+    expect_equal(fittedSampling$penalty, sampling$k * df)
     expect_lte(fittedSampling$vExpec, 0)
 
     ## "degree" relies on a variational (Jaakkola-Jordan) approximation that is only
@@ -88,8 +89,9 @@ test_that("Consistency of sampling fit for directed network, no covariates", {
     )
 
     expect_is(fittedSampling, sampling$class)
-    expect_equal(fittedSampling$df, length(sampling$psi))
-    expect_equal(fittedSampling$penalty, sampling$k * length(sampling$psi))
+    df <- if (is.null(sampling$df)) length(sampling$psi) else sampling$df
+    expect_equal(fittedSampling$df, df)
+    expect_equal(fittedSampling$penalty, sampling$k * df)
     expect_lte(fittedSampling$vExpec, 0)
 
     ## "degree" relies on a variational (Jaakkola-Jordan) approximation that is only

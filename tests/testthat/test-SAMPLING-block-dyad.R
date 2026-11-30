@@ -48,3 +48,36 @@ for (directed in c(FALSE, TRUE)) {
     expect_lt(fit$vExpec, log_E)
   })
 }
+
+## the M-step maximizes E_q[log p(R | Z)]: psi_ql is the expected number of observed dyads between
+## blocks q and l over the expected number of dyads, symmetric in an undirected network, where it
+## has Q(Q+1)/2 free parameters
+for (directed in c(FALSE, TRUE)) {
+  test_that(paste("block-dyad sampling: the M-step is exact,", if (directed) "directed" else "undirected"), {
+    set.seed(8)
+    n <- 60; Q <- 3
+    pi <- matrix(.1, Q, Q); diag(pi) <- c(.6, .4, .3)
+    psi <- matrix(.3, Q, Q); diag(psi) <- c(.8, .5, .2)
+    sbm <- sbm::sampleSimpleSBM(n, c(.2, .3, .5), list(mean = pi), directed = directed)
+    A_obs <- missSBM::observeNetwork(sbm$networkData, "block-dyad", psi, clusters = sbm$memberships)
+    pon <- missSBM:::partlyObservedNetwork$new(A_obs)
+    Z <- matrix(runif(n * Q), n, Q); Z <- Z / rowSums(Z)
+    fit <- missSBM:::blockDyadSampling_fit$new(pon, Z)
+    ## the expected numbers of observed and of all dyads (i != j, each counted once if undirected)
+    valid <- if (directed) row(A_obs) != col(A_obs) else row(A_obs) < col(A_obs)
+    R <- valid & !is.na(A_obs)
+    D <- valid
+    N_o <- t(Z) %*% R %*% Z; N <- t(Z) %*% D %*% Z
+    if (!directed) {N_o <- N_o + t(N_o); N <- N + t(N)}
+    expect_equal(fit$parameters, N_o / N, tolerance = 1e-10, ignore_attr = TRUE)
+    if (!directed) expect_equal(fit$parameters, t(fit$parameters))
+    expect_equal(fit$df, if (directed) Q^2 else Q * (Q + 1) / 2)
+    ## psi maximizes the variational expectation: a perturbation (symmetric if undirected) decreases it
+    v0 <- fit$vExpec
+    E <- matrix(0, Q, Q); E[1, 2] <- 1e-3; if (!directed) E <- E + t(E)
+    for (s in c(-1, 1)) {
+      fit2 <- fit$clone(); fit2$.__enclos_env__$private$psi <- fit$parameters + s * E
+      expect_lt(fit2$vExpec, v0)
+    }
+  })
+}

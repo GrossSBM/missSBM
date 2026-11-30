@@ -307,18 +307,17 @@ blockDyadSampling_fit <-
       self$update_parameters(blockInit)
     },
     #' @description update the parameters: the observation rate of the dyads between each pair
-    #'   of blocks
+    #'   of blocks, \eqn{\hat\psi_{q\ell} = (Z^\top R Z)_{q\ell} / (Z^\top (R + \bar R) Z)_{q\ell}},
+    #'   symmetrized in an undirected network (where R and \eqn{\bar R} only hold the upper
+    #'   triangle)
     #' @param Z probabilities of block memberships
     #' @param ... use for compatibility
     update_parameters = function(Z, ...) {
       private$Z <- Z
-      ZtRZ <- .block_counts(Z, private$R)
-      Zbar <- colSums(Z)
-      if(private$directed) {
-        private$psi <- check_boundaries(ZtRZ / ( Zbar %o% Zbar - Zbar ))
-      } else {
-        private$psi <- check_boundaries(( ZtRZ + t(ZtRZ) ) / ( Zbar %o% Zbar - Zbar ))
-      }
+      N_o <- .block_counts(Z, private$R) # expected observed dyads between blocks q and l
+      N_m <- .block_counts(Z, private$S) # expected missing dyads
+      if (!private$directed) {N_o <- N_o + t(N_o); N_m <- N_m + t(N_m)}
+      private$psi <- check_boundaries(N_o / (N_o + N_m))
     },
     #' @description permute the parameters indexed by the blocks, after the blocks of the SBM
     #'   were permuted
@@ -341,6 +340,12 @@ blockDyadSampling_fit <-
     }
   ),
   active = list(
+    #' @field df the number of parameters: \eqn{Q^2}, or \eqn{Q(Q+1)/2} in an undirected network
+    #'   (\eqn{\psi} is symmetric)
+    df = function(value) {
+      Q <- ncol(private$psi)
+      if (private$directed) Q^2 else Q * (Q + 1) / 2
+    },
     #' @field vExpec variational expectation of the sampling
     vExpec = function(value) {self$vExpec_at(private$Z)},
     #' @field log_lambda matrix, term for adjusting the imputation step which depends on the type of sampling

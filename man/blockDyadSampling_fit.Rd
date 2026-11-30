@@ -12,6 +12,9 @@ Class for fitting a block-dyad sampling
 \section{Active bindings}{
   \if{html}{\out{<div class="r6-active-bindings">}}
   \describe{
+    \item{\code{df}}{the number of parameters: \eqn{Q^2}, or \eqn{Q(Q+1)/2} in an undirected network
+(\eqn{\psi} is symmetric)}
+
     \item{\code{vExpec}}{variational expectation of the sampling}
 
     \item{\code{log_lambda}}{matrix, term for adjusting the imputation step which depends on the type of sampling}
@@ -60,7 +63,9 @@ Class for fitting a block-dyad sampling
 \if{latex}{\out{\hypertarget{method-blockDyadSampling_fit-update_parameters}{}}}
 \subsection{\code{blockDyadSampling_fit$update_parameters()}}{
   update the parameters: the observation rate of the dyads between each pair
-of blocks
+of blocks, \eqn{\hat\psi_{q\ell} = (Z^\top R Z)_{q\ell} / (Z^\top (R + \bar R) Z)_{q\ell}},
+symmetrized in an undirected network (where R and \eqn{\bar R} only hold the upper
+triangle)
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{blockDyadSampling_fit$update_parameters(Z, ...)}
