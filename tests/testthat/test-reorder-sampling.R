@@ -23,7 +23,7 @@ test_that("block-node: rho is aligned with the blocks of the SBM after reorderin
                  tolerance = 1e-3)
     ## log_lambda of an observed node is log(rho), in the order of the blocks of the SBM
     i <- which(pon$observedNodes)[1]
-    expect_equal(as.numeric(fit$fittedSampling$log_lambda[i, ]), log(fit$fittedSampling$parameters))
+    expect_equal(as.numeric(fit$fittedSampling$log_lambda(fit$fittedSBM$probMemberships)[i, ]), log(fit$fittedSampling$parameters))
   }
 })
 

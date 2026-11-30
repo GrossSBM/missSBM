@@ -26,6 +26,7 @@ This version changes the estimation of the missing-not-at-random designs and the
 - `estimateMissSBM()` and `observeNetwork()` check their arguments with informative messages.
 - `?estimateMissSBM` describes the parameters of every design and the model/design selection by the ICL.
 - The fits of the `double-standard` and `degree` samplings have their own classes, `missSBM_fit_doubleStandard` and `missSBM_fit_degree`, inheriting from `missSBM_fit`, which implements the designs whose missing dyads are integrated out given the blocks. Their objects remain `missSBM_fit` (same fields and methods, `inherits(fit, "missSBM_fit")` is `TRUE`). Internally, `missSBM_fit$new()` is limited to the other designs, and `new_missSBM_fit()` builds the fit of any design.
+- Internally, the samplings that depend on the blocks (`block-node`, `block-dyad`, `double-standard`) give their term in the update of the blocks through the same method, `log_lambda(Z)`. For `block-dyad`, this term is now evaluated at the current memberships along the fixed point of the E-step, as for `double-standard` (it used those of the last M-step), which changes the results slightly. The fits of the samplings share the computation of their expected log-likelihood.
 - The internal class of the SBM fitted under the `double-standard` sampling is renamed `SimpleSBM_fit_doubleStandard` (formerly `SimpleSBM_fit_MNAR`, which suggested that it served all the MNAR designs), as `SimpleSBM_fit_degree` for `degree`: it is the class of `fittedSBM` for this design.
 
 ## Memory and speed

@@ -47,11 +47,11 @@ test_that("polish_log_tau() matches a brute-force log-likelihood delta (double-s
   fit$doVEM(list(threshold = 1e-3, maxIter = 20, fixPointIter = 3, trace = FALSE))
   SBM   <- fit$fittedSBM
   priv  <- environment(SBM$get_state)$private
-  log_m <- fit$fittedSampling$log_lambda
+  log_m <- log(fit$fittedSampling$.__enclos_env__$private$m()) # Q x Q, log P(missing | blocks)
 
   Zhard   <- SBM$indMemberships
   cl0     <- SBM$memberships
-  log_tau <- SBM$polish_log_tau(log_m)
+  log_tau <- SBM$polish_log_tau(fit$fittedSampling$log_lambda(Zhard))
 
   ## the observed dyads, plus log m_ql for each missing dyad: the log-likelihood of the observed
   ## data (up to the terms of the observed dyads in the sampling, which do not depend on Z)
@@ -66,6 +66,33 @@ test_that("polish_log_tau() matches a brute-force log-likelihood delta (double-s
     expect_equal(brute, formula, tolerance = 1e-8)
   }
 })
+
+## the samplings depending on the blocks give their term through log_lambda(Z): the gain of a swap
+## is the variation of the observed dyads in the SBM plus that of the sampling, vExpec_at(Z)
+for (design in c("block-node", "block-dyad", "double-standard")) for (directed in c(FALSE, TRUE)) {
+  if (design == "block-node" && directed) next
+  test_that(paste("polish_log_tau() with log_lambda() matches a brute-force delta of the bound,", design,
+                  if (directed) "directed" else "undirected"), {
+    set.seed(5)
+    smp <- sbm::sampleSimpleSBM(N, rep(1/Q, Q), list(mean = diag(.4, Q) + .05), directed = directed)
+    params <- list("block-node" = c(.3, .5, .7, .9), "block-dyad" = matrix(.4, Q, Q) + diag(.4, Q),
+                   "double-standard" = c(.3, .8))
+    A   <- missSBM::observeNetwork(smp$networkData, design, params[[design]], clusters = smp$memberships)
+    fit <- missSBM:::new_missSBM_fit(missSBM:::partlyObservedNetwork$new(A), design, smp$memberships, TRUE)
+    fit$doVEM(list(threshold = 1e-3, maxIter = 20, fixPointIter = 3, trace = FALSE))
+    SBM  <- fit$fittedSBM
+    samp <- fit$fittedSampling
+    Zhard   <- SBM$indMemberships
+    cl0     <- SBM$memberships
+    log_tau <- SBM$polish_log_tau(samp$log_lambda(Zhard))
+    bound <- function(Zmat) SBM$vExpec_at(Zmat) + samp$vExpec_at(Zmat)
+    for (i in c(1, 15, 40)) for (q in setdiff(1:Q, cl0[i])) {
+      brute   <- bound(replace(Zhard, cbind(i, 1:Q), diag(Q)[q, ])) - bound(Zhard)
+      formula <- log_tau[i, q] - log_tau[i, cl0[i]]
+      expect_equal(brute, formula, tolerance = 1e-8)
+    }
+  })
+}
 
 test_that("polish() never leaves the ICL worse than before the call", {
   net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)

@@ -5,7 +5,11 @@
 \title{Virtual class of the fits of a sampling design}
 \description{
 The mother of \code{\link{networkSamplingDyads_fit}} and \code{\link{networkSamplingNodes_fit}}, with the defaults
-of a MAR design: no parameter indexed by the blocks, nothing to update along the VEM.
+of a sampling that does not depend on the blocks: no parameter indexed by the blocks, nothing
+to update along the VEM, no term in the update of the blocks. Each design defines
+\code{vExpec_at(Z)}, the expected log-likelihood of the sampling at memberships Z (which it
+ignores if it does not depend on the blocks); \code{vExpec} is its value at the memberships of
+the last update of the parameters.
 }
 \section{Super class}{
 \code{\link[missSBM:networkSampling]{networkSampling}} -> \code{networkSampling_fit}
@@ -16,8 +20,8 @@ of a MAR design: no parameter indexed by the blocks, nothing to update along the
     \item{\code{penalty}}{double, value of the penalty term in ICL: the parameters of the sampling
 count all the sampling units (dyads or nodes), the sampling matrix being fully observed}
 
-    \item{\code{log_lambda}}{the term of the sampling in the update of the blocks: 0 when it does not
-depend on them}
+    \item{\code{vExpec}}{variational expectation of the log-likelihood of the sampling, at the
+memberships of the last update of the parameters}
   }
   \if{html}{\out{</div>}}
 }
@@ -26,9 +30,9 @@ depend on them}
   \itemize{
     \item \href{#method-networkSampling_fit-show}{\code{networkSampling_fit$show()}}
     \item \href{#method-networkSampling_fit-update_parameters}{\code{networkSampling_fit$update_parameters()}}
-    \item \href{#method-networkSampling_fit-update_imputation}{\code{networkSampling_fit$update_imputation()}}
     \item \href{#method-networkSampling_fit-reorder}{\code{networkSampling_fit$reorder()}}
     \item \href{#method-networkSampling_fit-vExpec_at}{\code{networkSampling_fit$vExpec_at()}}
+    \item \href{#method-networkSampling_fit-log_lambda}{\code{networkSampling_fit$log_lambda()}}
     \item \href{#method-networkSampling_fit-clone}{\code{networkSampling_fit$clone()}}
   }
 }
@@ -55,7 +59,7 @@ depend on them}
 \if{latex}{\out{\hypertarget{method-networkSampling_fit-update_parameters}{}}}
 \subsection{\code{networkSampling_fit$update_parameters()}}{
   update the parameters along the VEM: nothing to do by default, the
-parameters of a MAR design not depending on the SBM
+parameters of a sampling not depending on the blocks being estimated once
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{networkSampling_fit$update_parameters(...)}
@@ -65,25 +69,6 @@ parameters of a MAR design not depending on the SBM
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{...}}{use for compatibility}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-networkSampling_fit-update_imputation"></a>}}
-\if{latex}{\out{\hypertarget{method-networkSampling_fit-update_imputation}{}}}
-\subsection{\code{networkSampling_fit$update_imputation()}}{
-  a method to update the imputation of the missing entries.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{networkSampling_fit$update_imputation(nu)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{nu}}{the matrix of (uncorrected) imputation for missing entries}
     }
     \if{html}{\out{</div>}}
   }
@@ -114,10 +99,32 @@ were permuted. By default, nothing to do (no parameter indexed by the blocks)
 \if{latex}{\out{\hypertarget{method-networkSampling_fit-vExpec_at}{}}}
 \subsection{\code{networkSampling_fit$vExpec_at()}}{
   the variational expectation of the log-likelihood of the sampling at given
-memberships (used by the ICL, at the MAP memberships)
+memberships (used by the ICL, at the MAP memberships), defined by each design
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{networkSampling_fit$vExpec_at(Z)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{an n x Q matrix of memberships}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-networkSampling_fit-log_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-networkSampling_fit-log_lambda}{}}}
+\subsection{\code{networkSampling_fit$log_lambda()}}{
+  the term of the sampling in the update of the blocks (log lambda): for each
+node i and block q, the expected log-likelihood of the sampling terms involving i if it
+were in block q, the other nodes following the memberships Z. 0 when the sampling does
+not depend on the blocks
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{networkSampling_fit$log_lambda(Z)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

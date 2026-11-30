@@ -9,28 +9,21 @@ Class for fitting a node sampling
 \section{Super classes}{
 \code{\link[missSBM:networkSampling]{networkSampling}} -> \code{\link[missSBM:networkSampling_fit]{networkSampling_fit}} -> \code{\link[missSBM:networkSamplingNodes_fit]{networkSamplingNodes_fit}} -> \code{nodeSampling_fit}
 }
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{vExpec}}{variational expectation of the sampling}
-  }
-  \if{html}{\out{</div>}}
-}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-nodeSampling_fit-initialize}{\code{nodeSampling_fit$new()}}
+    \item \href{#method-nodeSampling_fit-vExpec_at}{\code{nodeSampling_fit$vExpec_at()}}
     \item \href{#method-nodeSampling_fit-clone}{\code{nodeSampling_fit$clone()}}
   }
 }
-\if{html}{\out{<details><summary>Inherited methods</summary>
+\if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href='../../missSBM/html/networkSampling.html#method-networkSampling-print'><code>networkSampling$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="log_lambda"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-log_lambda'><code>networkSampling_fit$log_lambda()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="reorder"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-reorder'><code>networkSampling_fit$reorder()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-show'><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_imputation"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_imputation'><code>networkSampling_fit$update_imputation()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_parameters"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_parameters'><code>networkSampling_fit$update_parameters()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="vExpec_at"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-vExpec_at'><code>networkSampling_fit$vExpec_at()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -48,6 +41,25 @@ Class for fitting a node sampling
     \describe{
       \item{\code{partlyObservedNetwork}}{a object with class partlyObservedNetwork representing the observed data with possibly missing entries}
       \item{\code{...}}{used for compatibility}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-nodeSampling_fit-vExpec_at"></a>}}
+\if{latex}{\out{\hypertarget{method-nodeSampling_fit-vExpec_at}{}}}
+\subsection{\code{nodeSampling_fit$vExpec_at()}}{
+  the variational expectation of the log-likelihood of the sampling
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{nodeSampling_fit$vExpec_at(Z = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{not used: the sampling does not depend on the blocks}
     }
     \if{html}{\out{</div>}}
   }
