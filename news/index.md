@@ -70,6 +70,15 @@ results, install missSBM 1.1.0 (e.g.,
 - [`?estimateMissSBM`](https://grosssbm.github.io/missSBM/reference/estimateMissSBM.md)
   describes the parameters of every design and the model/design
   selection by the ICL.
+- The fits of the `double-standard` and `degree` samplings have their
+  own classes, `missSBM_fit_doubleStandard` and `missSBM_fit_degree`,
+  inheriting from `missSBM_fit`, which implements the designs whose
+  missing dyads are integrated out given the blocks. Their objects
+  remain `missSBM_fit` (same fields and methods,
+  `inherits(fit, "missSBM_fit")` is `TRUE`). Internally,
+  `missSBM_fit$new()` is limited to the other designs, and
+  [`new_missSBM_fit()`](https://grosssbm.github.io/missSBM/reference/new_missSBM_fit.md)
+  builds the fit of any design.
 - The internal class of the SBM fitted under the `double-standard`
   sampling is renamed `SimpleSBM_fit_doubleStandard` (formerly
   `SimpleSBM_fit_MNAR`, which suggested that it served all the MNAR

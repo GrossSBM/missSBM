@@ -71,6 +71,7 @@
 <code><a href="../reference/estimateMissSBM.html">estimateMissSBM()</a></code> and <code><a href="../reference/observeNetwork.html">observeNetwork()</a></code> check their arguments with informative messages.</li>
 <li>
 <code><a href="../reference/estimateMissSBM.html">?estimateMissSBM</a></code> describes the parameters of every design and the model/design selection by the ICL.</li>
+<li>The fits of the <code>double-standard</code> and <code>degree</code> samplings have their own classes, <code>missSBM_fit_doubleStandard</code> and <code>missSBM_fit_degree</code>, inheriting from <code>missSBM_fit</code>, which implements the designs whose missing dyads are integrated out given the blocks. Their objects remain <code>missSBM_fit</code> (same fields and methods, <code>inherits(fit, "missSBM_fit")</code> is <code>TRUE</code>). Internally, <code>missSBM_fit$new()</code> is limited to the other designs, and <code><a href="../reference/new_missSBM_fit.html">new_missSBM_fit()</a></code> builds the fit of any design.</li>
 <li>The internal class of the SBM fitted under the <code>double-standard</code> sampling is renamed <code>SimpleSBM_fit_doubleStandard</code> (formerly <code>SimpleSBM_fit_MNAR</code>, which suggested that it served all the MNAR designs), as <code>SimpleSBM_fit_degree</code> for <code>degree</code>: it is the class of <code>fittedSBM</code> for this design.</li>
 </ul></div>
 <div class="section level3">

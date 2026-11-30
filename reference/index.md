@@ -22,6 +22,13 @@ top-level function estimateMissSBM().
 - [`missSBM_fit`](https://grosssbm.github.io/missSBM/reference/missSBM_fit.md)
   : An R6 class to represent an SBM fit with missing data
 
+- [`missSBM_fit_doubleStandard`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_doubleStandard.md)
+  : An R6 class to represent an SBM fit under the double-standard
+  sampling
+
+- [`missSBM_fit_degree`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_degree.md)
+  : An R6 class to represent an SBM fit under the degree sampling
+
 - [`coef(`*`<missSBM_fit>`*`)`](https://grosssbm.github.io/missSBM/reference/coef.missSBM_fit.md)
   : Extract model coefficients
 

@@ -5,6 +5,19 @@ The function
 fits a collection of SBM for varying number of block. Each fitted SBM is
 an instance of an R6 object with class `missSBM_fit`, described here.
 
+This class implements the designs whose missing dyads are integrated out
+given the blocks ("dyad", "node", "covar-dyad", "covar-node",
+"block-node", "block-dyad", "snowball"). The two other designs have
+their own classes, inheriting from it:
+[`missSBM_fit_doubleStandard`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_doubleStandard.md)
+(missing dyads integrated out too, with a joint update of the
+connectivity and of the sampling parameters) and
+[`missSBM_fit_degree`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_degree.md)
+(missing dyads that cannot be integrated out, imputed by variational
+parameters). Use
+[`new_missSBM_fit()`](https://grosssbm.github.io/missSBM/reference/new_missSBM_fit.md)
+to build the fit of any design.
+
 Fields are accessed via active binding and cannot be changed by the
 user.
 
@@ -57,27 +70,27 @@ the user and exported as S3 methods. See the documentation for
 - `imputations`:
 
   the variational parameters of the missing dyads (sparse matrix with
-  their pattern): the imputations of 'degree', whose missing dyads
-  cannot be integrated out; `NULL` for the other designs, which
-  integrate them out given the blocks (see `imputedNetwork` for the
-  imputed network of any design)
+  their pattern), for the designs whose missing dyads cannot be
+  integrated out
+  ([`missSBM_fit_degree`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_degree.md));
+  `NULL` for the other designs, which integrate them out given the
+  blocks (see `imputedNetwork` for the imputed network of any design)
 
 - `entropyImputed`:
 
-  the entropy of the imputations of the missing dyads, variational
-  parameters of the 'degree' sampling only (0 for the other designs,
-  whose missing dyads are integrated out)
+  the entropy of the variational distribution of the missing dyads (0
+  when they are integrated out given the blocks)
 
 - `entropy`:
 
   the entropy of the variational distribution: of the blocks, and of the
-  imputations of the missing dyads for 'degree'
+  missing dyads when they are not integrated out
 
 - `vExpec`:
 
   double: variational expectation of the log-likelihood of the observed
-  data (the observed dyads and the sampling matrix) and of the blocks;
-  for 'degree', also of the missing dyads under their imputations
+  data (the observed dyads and the sampling matrix) and of the blocks,
+  and of the missing dyads when they are not integrated out
 
 - `penalty`:
 
@@ -98,9 +111,11 @@ the user and exported as S3 methods. See the documentation for
   sampling matrix), the missing dyads being integrated out: -2 times the
   variational lower bound of the log-likelihood of the observed data and
   of the blocks, evaluated at the MAP memberships (hard assignment of
-  each node to its most probable block), plus the penalty. For 'degree',
-  whose missing dyads cannot be integrated out, the bound includes the
-  expected log-likelihood and the entropy of the imputations.
+  each node to its most probable block), plus the penalty. When the
+  missing dyads cannot be integrated out
+  ([`missSBM_fit_degree`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_degree.md)),
+  the bound includes the expected log-likelihood and the entropy of
+  their variational distribution.
 
 ## Methods
 
@@ -147,9 +162,14 @@ constructor for networkSampling
 
 - `netSampling`:
 
-  The sampling design for the modelling of missing data: MAR designs
-  ("dyad", "node") and MNAR designs ("double-standard", "block-dyad",
-  "block-node" ,"degree")
+  The sampling design for the modelling of missing data (see
+  [`estimateMissSBM()`](https://grosssbm.github.io/missSBM/reference/estimateMissSBM.md)),
+  one of the designs of the class: "double-standard" for
+  [`missSBM_fit_doubleStandard`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_doubleStandard.md),
+  "degree" for
+  [`missSBM_fit_degree`](https://grosssbm.github.io/missSBM/reference/missSBM_fit_degree.md),
+  the others for `missSBM_fit` (see
+  [`new_missSBM_fit()`](https://grosssbm.github.io/missSBM/reference/new_missSBM_fit.md))
 
 - `clusterInit`:
 
