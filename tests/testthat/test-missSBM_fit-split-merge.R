@@ -6,7 +6,7 @@ sampler <- sbm::SimpleSBM$new("bernoulli", N, FALSE, rep(1/Q, Q), list(mean = di
 sampler$rMemberships(store = TRUE)
 sampler$rNetwork(store = TRUE)
 net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)
-fit <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+fit <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
 fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
 
 test_that("split() returns a new missSBM_fit with one more block, self is untouched", {
@@ -17,7 +17,7 @@ test_that("split() returns a new missSBM_fit with one more block, self is untouc
 })
 
 test_that("split(in_place = TRUE) mutates self instead of returning a new object", {
-  fit_clone <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+  fit_clone <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
   fit_clone$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
   q_before <- fit_clone$fittedSBM$nbBlocks
   out <- fit_clone$split(1, in_place = TRUE)

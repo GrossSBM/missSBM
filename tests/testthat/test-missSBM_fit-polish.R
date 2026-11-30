@@ -42,7 +42,7 @@ test_that("polish_log_tau() matches a brute-force complete-data log-likelihood d
 
 test_that("polish_log_tau() matches a brute-force log-likelihood delta (double-standard)", {
   ds_obs <- missSBM::observeNetwork(sampler$networkData, "double-standard", c(0.3, 0.8))
-  fit <- missSBM:::missSBM_fit$new(missSBM:::partlyObservedNetwork$new(ds_obs), "double-standard",
+  fit <- missSBM:::new_missSBM_fit(missSBM:::partlyObservedNetwork$new(ds_obs), "double-standard",
                                    sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 20, fixPointIter = 3, trace = FALSE))
   SBM   <- fit$fittedSBM
@@ -69,7 +69,7 @@ test_that("polish_log_tau() matches a brute-force log-likelihood delta (double-s
 
 test_that("polish() never leaves the ICL worse than before the call", {
   net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)
-  fit <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
   icl_before <- fit$ICL
 
@@ -80,7 +80,7 @@ test_that("polish() never leaves the ICL worse than before the call", {
 
 test_that("polish() is close to a no-op on an already-converged, well-initialized clustering", {
   net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)
-  fit <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-4, maxIter = 100, fixPointIter = 3, trace = FALSE))
   icl_before <- fit$ICL
 
@@ -100,7 +100,7 @@ test_that("polish() improves a deliberately noisy initial clustering", {
   idx <- sample(N2, floor(N2 * .3))
   noisy[idx] <- sample(1:Q2, length(idx), replace = TRUE)
 
-  fit <- missSBM:::missSBM_fit$new(net2, "dyad", noisy, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net2, "dyad", noisy, TRUE)
   fit$doVEM(list(threshold = 1e-4, maxIter = 100, fixPointIter = 3, trace = FALSE))
   icl_before <- fit$ICL
   ari_before <- aricode::ARI(fit$fittedSBM$memberships, sampler2$memberships)
@@ -120,7 +120,7 @@ test_that("self stays usable after polish() without an intervening doVEM() call"
   noisy <- sampler$memberships
   idx <- sample(N, floor(N * .3))
   noisy[idx] <- sample(1:Q, length(idx), replace = TRUE)
-  fit <- missSBM:::missSBM_fit$new(net, "dyad", noisy, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net, "dyad", noisy, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
   fit$polish(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
 
@@ -133,7 +133,7 @@ test_that("self stays usable after polish() without an intervening doVEM() call"
 test_that("polish() runs without error on withCov and stays finite", {
   X <- matrix(rnorm(N * N), N, N); X <- (X + t(X)) / 2
   adj <- missSBM::observeNetwork(sampler$networkData, "dyad", 0.8, covariates = list(X))
-  fit <- missSBM:::missSBM_fit$new(
+  fit <- missSBM:::new_missSBM_fit(
     missSBM:::partlyObservedNetwork$new(adj, covariates = list(X)), "dyad", sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
   icl_before <- fit$ICL
@@ -168,7 +168,7 @@ test_that("estimateMissSBM()'s default control polishes (polish = TRUE)", {
 
 test_that("repair() is a no-op on a non-degenerate fit", {
   net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)
-  fit <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
   icl_before <- fit$ICL
 
@@ -179,7 +179,7 @@ test_that("repair() is a no-op on a non-degenerate fit", {
 
 test_that("repair() recovers a fit forced into a degenerate state", {
   net <- missSBM:::partlyObservedNetwork$new(sampler$networkData)
-  fit <- missSBM:::missSBM_fit$new(net, "dyad", sampler$memberships, TRUE)
+  fit <- missSBM:::new_missSBM_fit(net, "dyad", sampler$memberships, TRUE)
   fit$doVEM(list(threshold = 1e-3, maxIter = 50, fixPointIter = 3, trace = FALSE))
 
   ## force class Q out of the running by zeroing its variational probability everywhere

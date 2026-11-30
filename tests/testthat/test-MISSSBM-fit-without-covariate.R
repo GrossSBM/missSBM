@@ -32,7 +32,7 @@ test_that("missSBM-fit works and is consistent for all samplings", {
     cl <- myNet$clustering(1: (2*Q) )
 
     ## Perform inference
-    missSBM <- missSBM:::missSBM_fit$new(myNet, sampling$name, cl[[Q]], FALSE)
+    missSBM <- missSBM:::new_missSBM_fit(myNet, sampling$name, cl[[Q]], FALSE)
     out <- missSBM$doVEM(control)
 
     ## Sanity check

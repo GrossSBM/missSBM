@@ -44,7 +44,7 @@ run <- function(k) {
   cl     <- m_clus$value[[1]]
   prof   <- tempfile()
   Rprof(prof, interval = .02)
-  m_fit  <- measure({fit <- suppressWarnings(missSBM_fit$new(pon, g$design, cl))
+  m_fit  <- measure({fit <- suppressWarnings(new_missSBM_fit(pon, g$design, cl))
                      fit$doVEM(list(threshold = 1e-2, maxIter = 50, fixPointIter = 3, trace = FALSE))
                      fit})
   Rprof(NULL)

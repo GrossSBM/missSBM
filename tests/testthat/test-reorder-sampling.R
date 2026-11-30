@@ -15,7 +15,7 @@ test_that("block-node: rho is aligned with the blocks of the SBM after reorderin
   pon <- missSBM:::partlyObservedNetwork$new(A)
   ## the three labelings of the same partition: reorder() relabels at least one of them
   for (perm in list(c(1, 2, 3), c(2, 1, 3), c(3, 2, 1))) {
-    fit <- missSBM_fit$new(pon, "block-node", perm[sbm_sim$memberships])
+    fit <- new_missSBM_fit(pon, "block-node", perm[sbm_sim$memberships])
     fit$doVEM(ctrl)
     cl <- fit$fittedSBM$memberships
     ## near-hard memberships: rho_q is the proportion of observed nodes in block q
@@ -33,7 +33,7 @@ test_that("block-dyad: psi is aligned with the blocks of the SBM after reorderin
   pon <- missSBM:::partlyObservedNetwork$new(A)
   R   <- 1 * !is.na(A); diag(R) <- 0
   for (perm in list(c(1, 2, 3), c(2, 1, 3), c(3, 2, 1))) {
-    fit <- missSBM_fit$new(pon, "block-dyad", perm[sbm_sim$memberships])
+    fit <- new_missSBM_fit(pon, "block-dyad", perm[sbm_sim$memberships])
     fit$doVEM(ctrl)
     Z <- fit$fittedSBM$indMemberships
     ## near-hard memberships: psi_ql is the proportion of observed dyads between blocks q and l

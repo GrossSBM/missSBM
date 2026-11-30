@@ -9,6 +9,13 @@
 #' @description The function [estimateMissSBM()] fits a collection of SBM for varying number of block.
 #' Each fitted SBM is an instance of an R6 object with class [`missSBM_fit`], described here.
 #'
+#' This class implements the designs whose missing dyads are integrated out given the blocks
+#' ("dyad", "node", "covar-dyad", "covar-node", "block-node", "block-dyad", "snowball"). The two
+#' other designs have their own classes, inheriting from it: [`missSBM_fit_doubleStandard`]
+#' (missing dyads integrated out too, with a joint update of the connectivity and of the sampling
+#' parameters) and [`missSBM_fit_degree`] (missing dyads that cannot be integrated out, imputed by
+#' variational parameters). Use [new_missSBM_fit()] to build the fit of any design.
+#'
 #' Fields are accessed via active binding and cannot be changed by the user.
 #'
 #' This class comes with a set of R6 methods, some of them being useful for the user and exported
@@ -34,102 +41,94 @@ missSBM_fit <-
   ## %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   ## fields for internal use (referring to mathematical notations)
   private = list(
-    nu         = NULL, # imputed values (a sparse Matrix with entries only for imputed values, "dgCMatrix)
     sampling   = NULL, # fit of the current sampling model (object of class 'networkSampling_fit')
     SBM        = NULL, # fit of the current stochastic block model (object of class 'SBM_fit')
     optStatus  = NULL, # status of the optimization process
+    ## the designs fitted by the class
+    designs    = c("dyad", "node", "covar-dyad", "covar-node", "block-node", "block-dyad", "snowball"),
 
     ## kept so split()/merge() can build a sibling fit with one more/fewer block
     partlyObservedNet = NULL,
     netSampling       = NULL,
     useCov            = NULL,
 
-    ## replaces self's fit by that of a candidate (polish(), repair(), split(), merge()), with
-    ## its imputations
+    ## the SBM and the sampling fits of the design (overridden by the subclasses)
+    make_SBM = function(partlyObservedNet, clusterInit, covariates) {
+      ## the SBM part is fitted on the observed dyads: the missing dyads are integrated out given
+      ## the blocks, and the sampling only adds its term to the update of the blocks
+      if (length(covariates) == 0) SimpleSBM_fit_noCov$new(partlyObservedNet, clusterInit)
+      else SimpleSBM_fit_withCov$new(partlyObservedNet, clusterInit, covariates)
+    },
+    make_sampling = function(partlyObservedNet, netSampling, clusterInit) {
+      switch(netSampling,
+        "dyad"       = dyadSampling_fit$new(partlyObservedNet),
+        "node"       = nodeSampling_fit$new(partlyObservedNet),
+        "covar-dyad" = covarDyadSampling_fit$new(partlyObservedNet),
+        "covar-node" = covarNodeSampling_fit$new(partlyObservedNet),
+        "block-node" = blockNodeSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit)),
+        "block-dyad" = blockDyadSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit)),
+        "snowball"   = nodeSampling_fit$new(partlyObservedNet) # estimated sampling parameter not relevant
+      )
+    },
+
+    ## the VEM, with no imputation of the missing dyads along it, as they are integrated out
+    ## given the blocks (overridden by 'degree', which needs them)
+    vem = function(control) {
+      run_VEM(
+        control    = control,
+        init_stop  = FALSE,
+        e_step     = function(fixPointIter) {
+          for (i in seq.int(fixPointIter)) {
+            # update the variational parameters for block memberships (a.k.a tau)
+            private$SBM$update_blocks(log_lambda = private$sampling$log_lambda)
+          }
+        },
+        m_step     = function() private$m_step(),
+        get_loglik = function() self$loglik,
+        get_theta  = function() private$SBM$connectParam$mean,
+        snapshot   = private$snapshot,
+        restore    = private$restore,
+        ## the parameters of the sampling indexed by the blocks follow the permutation
+        reorder    = function() private$sampling$reorder(private$SBM$reorder())
+      )
+    },
+    m_step = function() {
+      # update the parameters of the SBM (a.k.a pi and theta), on the observed dyads
+      private$SBM$update_parameters()
+      # update the parameters of network sampling process (a.k.a psi)
+      private$sampling$update_parameters(Z = private$SBM$probMemberships)
+    },
+
+    ## the imputations of the missing dyads: those of the SBM, computed on demand
+    imputed_values = function() private$sampling$update_imputation(private$SBM$imputation),
+    ## the terms of the missing dyads in the bound, at the memberships Z (the current ones by
+    ## default), and the entropy of their variational distribution: none when they are
+    ## integrated out (overridden by 'degree')
+    vExpec_missing  = function(Z = NULL) 0,
+    entropy_missing = function() 0,
+
+    ## replaces self's fit by that of a candidate (polish(), repair(), split(), merge())
     adopt = function(candidate) {
       private$SBM      <- candidate$fittedSBM
       private$sampling <- candidate$fittedSampling
-      private$nu       <- candidate$imputations
     },
 
     ## a lightweight snapshot of the fit along the VEM (no cloning of the network data), and its
     ## restoration
     snapshot = function() {
-      list(SBM = private$SBM$get_state(), sampling = private$sampling$clone(), nu = private$nu)
+      list(SBM = private$SBM$get_state(), sampling = private$sampling$clone())
     },
     restore = function(state) {
       private$SBM$set_state(state$SBM)
       private$sampling <- state$sampling
-      private$nu       <- state$nu
-    },
-
-    ## the VEM of the degree sampling, whose missing dyads cannot be integrated out (the sampling
-    ## of a node depends on a whole row of the network), in three stages, each stopping on the
-    ## objective it increases:
-    ## 1. the SBM part on the observed dyads, stopping on its bound (the VEM of a MAR design);
-    ## 2. the sampling part (imputations nu, (a, b), zeta) given the SBM part, to convergence;
-    ## 3. the coordinate ascent of the bound of the model (factorized q(Z) q(Y^m), bound of
-    ##    Jaakkola and Jordan) in all the variables: the blocks and the connectivity are updated
-    ##    on the network completed by nu, the sampling part converged at each M-step. Starting it
-    ##    from stages 1 and 2 avoids the poor local
-    ##    optima of the coordinate ascent from the initial clustering.
-    doVEM_degree = function(control) {
-      reorder <- function() private$SBM$reorder()
-      theta   <- function() private$SBM$connectParam$mean
-      stage <- function(name, e_step, m_step, get_loglik, get_theta) {
-        res <- run_VEM(control, init_stop = FALSE, e_step, m_step, get_loglik, get_theta,
-                       private$snapshot, private$restore, reorder)
-        res$stage <- name
-        res
-      }
-      s1 <- stage("SBM on the observed dyads",
-        e_step     = function(fixPointIter) for (i in seq.int(fixPointIter)) private$SBM$update_blocks(),
-        m_step     = function() private$SBM$update_parameters(),
-        get_loglik = function() private$SBM$loglik,
-        get_theta  = theta)
-      ## stage 2: the sampling part given the SBM part, to convergence
-      elbo0 <- self$loglik
-      private$fit_sampling_degree()
-      s2 <- data.frame(iteration = max(s1$iteration) + 1:2, delta_parameters = NA, delta_objective = NA,
-                       elbo = c(elbo0, self$loglik), stage = "sampling given the SBM")
-      s3 <- stage("coordinate ascent",
-        e_step     = function(fixPointIter) for (i in seq.int(fixPointIter)) private$SBM$update_blocks(nu = private$nu),
-        m_step     = function() {
-          private$SBM$update_parameters(private$nu)
-          private$fit_sampling_degree()
-        },
-        get_loglik = function() self$loglik,
-        get_theta  = theta)
-      s3$iteration <- s3$iteration + max(s2$iteration)
-      rbind(s1, s2, s3)
-    },
-
-    ## the sampling part of 'degree' (imputations nu, zeta, (a, b)) given the SBM part, iterated
-    ## to convergence, as the EM of 'double-standard' on the missing dyads in its M-step: it only
-    ## involves the missing dyads, and one step per iteration of the VEM stopped it early
-    fit_sampling_degree = function(tol = 1e-8, maxit = 1000) {
-      for (k in seq_len(maxit)) {
-        psi_old <- private$sampling$parameters
-        nu_old  <- if (is.null(private$nu)) NULL else private$nu@x
-        private$nu <- private$sampling$update_imputation(private$SBM$imputation)
-        private$sampling$update_parameters(private$nu)
-        if (!is.null(nu_old) &&
-            max(abs(private$sampling$parameters - psi_old), abs(private$nu@x - nu_old)) < tol) break
-      }
-      invisible(k)
-    },
-
-    ## the imputations of the missing dyads under 'degree' (variational parameters of its sampling)
-    imputations_degree = function() {
-      if (is.null(private$nu)) private$sampling$update_imputation(private$SBM$imputation) else private$nu
     },
 
     ## builds a new missSBM_fit from a candidate clustering, either replacing self's own fit
     ## (in_place = TRUE) or returning it as a new object -- shared by split() and merge()
     build_candidate = function(candidate_labels, in_place) {
-      new_fit <- missSBM_fit$new(private$partlyObservedNet, private$netSampling, candidate_labels, private$useCov)
+      new_fit <- new_missSBM_fit(private$partlyObservedNet, private$netSampling, candidate_labels, private$useCov)
       if (in_place) {
-        private$adopt(new_fit) # not fitted yet: no imputations
+        private$adopt(new_fit) # not fitted yet
         return(invisible(self))
       }
       new_fit
@@ -157,7 +156,10 @@ missSBM_fit <-
   public = list(
     #' @description constructor for networkSampling
     #' @param partlyObservedNet An object with class [`partlyObservedNetwork`].
-    #' @param netSampling The sampling design for the modelling of missing data: MAR designs ("dyad", "node") and MNAR designs ("double-standard", "block-dyad", "block-node" ,"degree")
+    #' @param netSampling The sampling design for the modelling of missing data (see
+    #'   [estimateMissSBM()]), one of the designs of the class: "double-standard" for
+    #'   [`missSBM_fit_doubleStandard`], "degree" for [`missSBM_fit_degree`], the others for
+    #'   [`missSBM_fit`] (see [new_missSBM_fit()])
     #' @param clusterInit Initial clustering: a vector with size \code{ncol(adjacencyMatrix)}, providing a user-defined clustering. The number of blocks is deduced from the number of levels in with \code{clusterInit}.
     #' @param useCov logical. If covariates are present in partlyObservedNet, should they be used for the inference or of the network sampling design, or just for the SBM inference? default is TRUE.
     initialize = function(partlyObservedNet, netSampling, clusterInit, useCov = TRUE) {
@@ -166,43 +168,14 @@ missSBM_fit <-
       stopifnot(netSampling %in% available_samplings)
       stopifnot(inherits(partlyObservedNet, "partlyObservedNetwork"))
       stopifnot(is.numeric(clusterInit))
+      if (!(netSampling %in% private$designs))
+        stop("the design '", netSampling, "' is fitted by the class ", class_missSBM_fit(netSampling),
+             ": use new_missSBM_fit()", call. = FALSE)
 
-      ## Initialize the SBM fit
       covariates <- array2list(partlyObservedNet$covarArray)
       if (!useCov) covariates <- list()
-
-      if (length(covariates) == 0) {
-        ## the SBM part of 'block-node' and 'block-dyad' is fitted on the observed dyads only:
-        ## fitting it on the imputations of dyads that are never (or seldom) observed, such as the
-        ## dyads between two unobserved nodes, lets them feed back on themselves (connectivity of
-        ## a block drifting to 0). 'block-node' and 'block-dyad' only add their sampling term to
-        ## the update of the blocks. 'degree' cannot integrate them out: see doVEM_degree().
-        ## 'double-standard' integrates the missing dyads out given the blocks: their term enters
-        ## the update of the blocks, and their posterior given the blocks the M-step.
-        if (netSampling == "double-standard") {
-          private$SBM <- SimpleSBM_fit_doubleStandard$new(partlyObservedNet, clusterInit)
-        } else if (netSampling == "degree") {
-          ## fitted in three stages, see doVEM_degree()
-          private$SBM <- SimpleSBM_fit_degree$new(partlyObservedNet, clusterInit)
-        } else {
-          private$SBM <- SimpleSBM_fit_noCov$new(partlyObservedNet, clusterInit)
-        }
-      } else {
-        private$SBM <- SimpleSBM_fit_withCov$new(partlyObservedNet, clusterInit, covariates)
-      }
-
-      ## Initialize the sampling fit
-      private$sampling <- switch(netSampling,
-        "dyad"            = dyadSampling_fit$new(partlyObservedNet),
-        "node"            = nodeSampling_fit$new(partlyObservedNet),
-        "covar-dyad"      = covarDyadSampling_fit$new(partlyObservedNet),
-        "covar-node"      = covarNodeSampling_fit$new(partlyObservedNet),
-        "double-standard" = doubleStandardSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit), private$SBM$connectParam$mean),
-        "block-node"      = blockNodeSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit)),
-        "block-dyad"      = blockDyadSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit)),
-        "degree"          = degreeSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit), private$SBM$connectParam$mean),
-        "snowball"        = nodeSampling_fit$new(partlyObservedNet) # estimated sampling parameter not relevant
-      )
+      private$SBM      <- private$make_SBM(partlyObservedNet, clusterInit, covariates)
+      private$sampling <- private$make_sampling(partlyObservedNet, netSampling, clusterInit)
 
       private$partlyObservedNet <- partlyObservedNet
       private$netSampling       <- netSampling
@@ -218,42 +191,7 @@ missSBM_fit <-
                              ifelse(private$SBM$directed, "directed", "undirected"),"' SBM.\n", sep = "")
       if (control$trace) cat("\n\tImputation assumes a '", private$sampling$type,"' network-sampling process\n", sep = "")
 
-      if (private$sampling$type == "degree") {
-        private$optStatus <- private$doVEM_degree(control)
-        return(invisible(private$optStatus))
-      }
-
-      private$optStatus <- run_VEM(
-        control    = control,
-        init_stop  = FALSE,
-        ## no imputation of the missing dyads along the VEM: these designs integrate them out
-        ## given the blocks ('degree', which needs them, has its own VEM)
-        e_step     = function(fixPointIter) {
-          for (i in seq.int(fixPointIter)) {
-            # update the variational parameters for block memberships (a.k.a tau)
-            private$SBM$update_blocks(log_lambda = private$sampling$log_lambda)
-          }
-        },
-        m_step     = function() {
-          if (private$sampling$type == "double-standard") {
-            ## the missing dyads tie the connectivity to (p0, p1): joint update by the SBM
-            psi <- private$SBM$update_parameters(private$sampling$parameters)
-            private$sampling$update_parameters(Z = private$SBM$probMemberships, theta = private$SBM$connectParam$mean, psi = psi)
-          } else {
-            # update the parameters of the SBM (a.k.a pi and theta), on the observed dyads
-            private$SBM$update_parameters()
-            # update the parameters of network sampling process (a.k.a psi)
-            private$sampling$update_parameters(Z = private$SBM$probMemberships)
-          }
-        },
-        get_loglik = function() self$loglik,
-        get_theta  = function() private$SBM$connectParam$mean,
-        snapshot   = private$snapshot,
-        restore    = private$restore,
-        ## the parameters of the sampling indexed by the blocks follow the permutation
-        reorder    = function() private$sampling$reorder(private$SBM$reorder())
-      )
-
+      private$optStatus <- private$vem(control)
       invisible(private$optStatus)
     },
     #' @description clone of the current fit after splitting block \code{index} in two, via a
@@ -395,7 +333,7 @@ missSBM_fit <-
         }
         cl <- private$SBM$memberships
         N  <- length(cl)
-        log_tau <- private$SBM$polish_log_tau(private$sampling$log_lambda, nu = private$nu)
+        log_tau <- private$SBM$polish_log_tau(private$sampling$log_lambda, nu = self$imputations)
 
         current_score <- log_tau[cbind(seq_len(N), cl)]
         log_tau[cbind(seq_len(N), cl)] <- -Inf # exclude the current class from the search
@@ -421,7 +359,7 @@ missSBM_fit <-
         ## reject a candidate whose VEM refit collapsed a class, even if its ICL looks better:
         ## it would leave self degenerate (see the guard above)
         if (!is_degenerate(candidate) && candidate$ICL < best_icl) {
-          ## with its imputations (not NULL: unlike split()/merge(), polish() must leave self
+          ## with its imputations for 'degree' (unlike split()/merge(), polish() must leave self
           ## immediately usable)
           private$adopt(candidate)
           best_icl         <- candidate$ICL
@@ -457,15 +395,7 @@ missSBM_fit <-
     fittedSampling = function(value) {private$sampling},
     #' @field imputedNetwork The network data as a matrix with NAs values imputed with the current model
     imputedNetwork = function(value) {
-      nu <- switch(private$sampling$type,
-        ## the posterior given the blocks, averaged over the memberships, at the missing dyads
-        "double-standard" = .bilinear_at_pattern(private$SBM$probMemberships, private$sampling$blockImputation,
-                                                 private$partlyObservedNet$samplingMatrixBar),
-        ## the variational parameters of the sampling
-        "degree" = private$imputations_degree(),
-        ## the imputations of the SBM, computed on demand (not along the VEM)
-        private$sampling$update_imputation(private$SBM$imputation))
-      res <- private$SBM$networkData + nu
+      res <- private$SBM$networkData + private$imputed_values()
       if (!private$SBM$directed) res <- res + t(res)
       res
     },
@@ -478,31 +408,21 @@ missSBM_fit <-
     #' @field degenerate \code{TRUE} if \code{occupiedBlocks < fittedSBM$nbBlocks}
     degenerate     = function(value) {is_degenerate(self)},
     #' @field imputations the variational parameters of the missing dyads (sparse matrix with
-    #'   their pattern): the imputations of 'degree', whose missing dyads cannot be integrated
-    #'   out; \code{NULL} for the other designs, which integrate them out given the blocks (see
-    #'   \code{imputedNetwork} for the imputed network of any design)
-    imputations = function(value) {private$nu},
-    #' @field entropyImputed the entropy of the imputations of the missing dyads, variational
-    #'   parameters of the 'degree' sampling only (0 for the other designs, whose missing dyads
-    #'   are integrated out)
-    entropyImputed = function(value) {
-      if (private$sampling$type != "degree") return(0)
-      ## operate on the stored values only (private$nu is sparse, nonzero only at missing
-      ## dyads): `xlogx(1 - private$nu)` would densify the whole N x N matrix
-      nu_x <- private$imputations_degree()@x
-      - sum(xlogx(nu_x) + xlogx(1 - nu_x))
-    },
+    #'   their pattern), for the designs whose missing dyads cannot be integrated out
+    #'   ([`missSBM_fit_degree`]); \code{NULL} for the other designs, which integrate them out
+    #'   given the blocks (see \code{imputedNetwork} for the imputed network of any design)
+    imputations = function(value) {NULL},
+    #' @field entropyImputed the entropy of the variational distribution of the missing dyads (0
+    #'   when they are integrated out given the blocks)
+    entropyImputed = function(value) {private$entropy_missing()},
     #' @field entropy the entropy of the variational distribution: of the blocks, and of the
-    #'   imputations of the missing dyads for 'degree'
+    #'   missing dyads when they are not integrated out
     entropy = function(value) {private$SBM$entropy + self$entropyImputed},
     #' @field vExpec double: variational expectation of the log-likelihood of the observed data
-    #'   (the observed dyads and the sampling matrix) and of the blocks; for 'degree', also of the
-    #'   missing dyads under their imputations
+    #'   (the observed dyads and the sampling matrix) and of the blocks, and of the missing dyads
+    #'   when they are not integrated out
     vExpec  = function(value) {
-      ## 'degree': the SBM is fitted on the observed dyads, the imputations only enter the
-      ## sampling part; all the other designs integrate the missing dyads out given the blocks
-      private$sampling$vExpec + private$SBM$vExpec +
-        if (private$sampling$type == "degree") private$SBM$vExpec_imputed(private$imputations_degree()) else 0
+      private$sampling$vExpec + private$SBM$vExpec + private$vExpec_missing()
     },
     #' @field penalty double, value of the penalty term in the ICL: the connectivity of the SBM
     #'   (and the effects of the covariates) counts the observed dyads, on which it is
@@ -515,17 +435,204 @@ missSBM_fit <-
     #'   built on the observed data (the observed dyads and the sampling matrix), the missing dyads
     #'   being integrated out: -2 times the variational lower bound of the log-likelihood of the
     #'   observed data and of the blocks, evaluated at the MAP memberships (hard assignment of each
-    #'   node to its most probable block), plus the penalty. For 'degree', whose missing dyads cannot be integrated out, the
-    #'   bound includes the expected log-likelihood and the entropy of the imputations.
+    #'   node to its most probable block), plus the penalty. When the missing dyads cannot be
+    #'   integrated out ([`missSBM_fit_degree`]), the bound includes the expected log-likelihood and
+    #'   the entropy of their variational distribution.
     ICL    = function(value) {
       Z <- .map_indicator(private$SBM$probMemberships)
-      J <- private$sampling$vExpec_at(Z) + private$SBM$vExpec_at(Z) +
-        if (private$sampling$type == "degree")
-          private$SBM$vExpec_imputed(private$imputations_degree(), Z) + self$entropyImputed else 0
+      J <- private$sampling$vExpec_at(Z) + private$SBM$vExpec_at(Z) + private$vExpec_missing(Z) +
+        self$entropyImputed
       -2 * J + self$penalty
     }
   )
 )
+
+#' An R6 class to represent an SBM fit under the double-standard sampling
+#'
+#' @description Inherits from [`missSBM_fit`]. A dyad equal to 1 (resp. 0) is observed with
+#' probability p1 (resp. p0): the sampling depends on the value of each dyad, but the missing
+#' dyads are still integrated out given the blocks (a missing dyad between blocks q and l is an
+#' edge with probability \eqn{\nu_{ql}}, field \code{blockImputation} of
+#' [`doubleStandardSampling_fit`]). The missing dyads tie the connectivity to (p0, p1): they are
+#' updated jointly, by an EM on the missing dyads iterated to convergence at each M-step (see
+#' [`SimpleSBM_fit_doubleStandard`]).
+#'
+#' Build it with [new_missSBM_fit()].
+#'
+#' @include R6Class-simpleSBM_fit.R
+#' @include R6Class-networkSampling_fit.R
+missSBM_fit_doubleStandard <-
+  R6::R6Class(classname = "missSBM_fit_doubleStandard",
+  inherit = missSBM_fit,
+  private = list(
+    designs = "double-standard",
+    make_SBM = function(partlyObservedNet, clusterInit, covariates) {
+      if (length(covariates) > 0) return(super$make_SBM(partlyObservedNet, clusterInit, covariates))
+      SimpleSBM_fit_doubleStandard$new(partlyObservedNet, clusterInit)
+    },
+    make_sampling = function(partlyObservedNet, netSampling, clusterInit) {
+      doubleStandardSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit),
+                                     private$SBM$connectParam$mean)
+    },
+    ## the missing dyads tie the connectivity to (p0, p1): joint update by the SBM
+    m_step = function() {
+      psi <- private$SBM$update_parameters(private$sampling$parameters)
+      private$sampling$update_parameters(Z = private$SBM$probMemberships,
+                                         theta = private$SBM$connectParam$mean, psi = psi)
+    },
+    ## the posterior given the blocks, averaged over the memberships, at the missing dyads
+    imputed_values = function() {
+      .bilinear_at_pattern(private$SBM$probMemberships, private$sampling$blockImputation,
+                           private$partlyObservedNet$samplingMatrixBar)
+    }
+  )
+)
+
+#' An R6 class to represent an SBM fit under the degree sampling
+#'
+#' @description Inherits from [`missSBM_fit`]. A node is observed with a probability that depends
+#' on its degree, i.e. on a whole row of the network: the missing dyads cannot be integrated out
+#' given the blocks. Their variational distribution is factorized, with one parameter per missing
+#' dyad (the field \code{imputations}), and the expectation of the sampling term is bounded below
+#' by the bound of Jaakkola and Jordan. The variational EM runs in three stages, each stopping on
+#' the objective it increases:
+#' 1. the SBM part on the observed dyads, stopping on its bound (the VEM of a MAR design);
+#' 2. the sampling part (imputations, (a, b), zeta) given the SBM part, to convergence;
+#' 3. the coordinate ascent of the bound of the model in all the variables: the blocks and the
+#'    connectivity are updated on the network completed by the imputations, the sampling part
+#'    converged at each M-step.
+#' Starting the coordinate ascent from stages 1 and 2 avoids its poor local optima from the
+#' initial clustering.
+#'
+#' Build it with [new_missSBM_fit()].
+missSBM_fit_degree <-
+  R6::R6Class(classname = "missSBM_fit_degree",
+  inherit = missSBM_fit,
+  private = list(
+    nu      = NULL, # imputations of the missing dyads (sparse matrix with their pattern)
+    designs = "degree",
+    make_SBM = function(partlyObservedNet, clusterInit, covariates) {
+      if (length(covariates) > 0) return(super$make_SBM(partlyObservedNet, clusterInit, covariates))
+      SimpleSBM_fit_degree$new(partlyObservedNet, clusterInit)
+    },
+    make_sampling = function(partlyObservedNet, netSampling, clusterInit) {
+      degreeSampling_fit$new(partlyObservedNet, clustering_indicator(clusterInit),
+                             private$SBM$connectParam$mean)
+    },
+
+    ## the fit and its snapshots carry the imputations
+    adopt = function(candidate) {
+      super$adopt(candidate)
+      private$nu <- candidate$imputations
+    },
+    snapshot = function() c(super$snapshot(), list(nu = private$nu)),
+    restore  = function(state) {
+      super$restore(state)
+      private$nu <- state$nu
+    },
+
+    ## the VEM in three stages (see the description of the class)
+    vem = function(control) {
+      reorder <- function() private$SBM$reorder()
+      theta   <- function() private$SBM$connectParam$mean
+      stage <- function(name, e_step, m_step, get_loglik, get_theta) {
+        res <- run_VEM(control, init_stop = FALSE, e_step, m_step, get_loglik, get_theta,
+                       private$snapshot, private$restore, reorder)
+        res$stage <- name
+        res
+      }
+      s1 <- stage("SBM on the observed dyads",
+        e_step     = function(fixPointIter) for (i in seq.int(fixPointIter)) private$SBM$update_blocks(),
+        m_step     = function() private$SBM$update_parameters(),
+        get_loglik = function() private$SBM$loglik,
+        get_theta  = theta)
+      ## stage 2: the sampling part given the SBM part, to convergence
+      elbo0 <- self$loglik
+      private$fit_sampling()
+      s2 <- data.frame(iteration = max(s1$iteration) + 1:2, delta_parameters = NA, delta_objective = NA,
+                       elbo = c(elbo0, self$loglik), stage = "sampling given the SBM")
+      s3 <- stage("coordinate ascent",
+        e_step     = function(fixPointIter) for (i in seq.int(fixPointIter)) private$SBM$update_blocks(nu = private$nu),
+        m_step     = function() {
+          private$SBM$update_parameters(private$nu)
+          private$fit_sampling()
+        },
+        get_loglik = function() self$loglik,
+        get_theta  = theta)
+      s3$iteration <- s3$iteration + max(s2$iteration)
+      rbind(s1, s2, s3)
+    },
+
+    ## the sampling part (imputations nu, zeta, (a, b)) given the SBM part, iterated to
+    ## convergence, as the EM of 'double-standard' on the missing dyads in its M-step: it only
+    ## involves the missing dyads, and one step per iteration of the VEM stopped it early
+    fit_sampling = function(tol = 1e-8, maxit = 1000) {
+      for (k in seq_len(maxit)) {
+        psi_old <- private$sampling$parameters
+        nu_old  <- if (is.null(private$nu)) NULL else private$nu@x
+        private$nu <- private$sampling$update_imputation(private$SBM$imputation)
+        private$sampling$update_parameters(private$nu)
+        if (!is.null(nu_old) &&
+            max(abs(private$sampling$parameters - psi_old), abs(private$nu@x - nu_old)) < tol) break
+      }
+      invisible(k)
+    },
+
+    ## the imputations, variational parameters of the sampling (computed from the SBM part
+    ## before the first stage 2)
+    imputed_values = function() {
+      if (is.null(private$nu)) private$sampling$update_imputation(private$SBM$imputation) else private$nu
+    },
+    ## the expected log-likelihood of the missing dyads under their imputations, and the entropy
+    ## of the imputations
+    vExpec_missing = function(Z = NULL) {
+      if (is.null(Z)) private$SBM$vExpec_imputed(private$imputed_values())
+      else private$SBM$vExpec_imputed(private$imputed_values(), Z)
+    },
+    entropy_missing = function() {
+      ## operate on the stored values only (nu is sparse, nonzero only at missing dyads):
+      ## `xlogx(1 - nu)` would densify the whole N x N matrix
+      nu_x <- private$imputed_values()@x
+      - sum(xlogx(nu_x) + xlogx(1 - nu_x))
+    }
+  ),
+  active = list(
+    #' @field imputations the variational parameters of the missing dyads (sparse matrix with
+    #'   their pattern), \code{NULL} before the first fit
+    imputations = function(value) {private$nu}
+  )
+)
+
+#' Build the fit of an SBM with missing data
+#'
+#' Chooses the class of the fit from the sampling design: [`missSBM_fit_doubleStandard`] for
+#' "double-standard", [`missSBM_fit_degree`] for "degree", [`missSBM_fit`] for the other designs,
+#' whose missing dyads are integrated out given the blocks.
+#'
+#' @param partlyObservedNet An object with class [`partlyObservedNetwork`].
+#' @param netSampling The sampling design (see [estimateMissSBM()]).
+#' @param clusterInit Initial clustering: a vector with size the number of nodes. The number of
+#'   blocks is deduced from its number of levels.
+#' @param useCov logical. Should the covariates of \code{partlyObservedNet}, if any, be used in the
+#'   SBM (and not only in the sampling design)? Default is TRUE.
+#' @return an object inheriting from [`missSBM_fit`], not fitted yet (see its method
+#'   \code{doVEM()})
+#' @keywords internal
+new_missSBM_fit <- function(partlyObservedNet, netSampling, clusterInit, useCov = TRUE) {
+  generator <- switch(class_missSBM_fit(netSampling),
+    "missSBM_fit_doubleStandard" = missSBM_fit_doubleStandard,
+    "missSBM_fit_degree"         = missSBM_fit_degree,
+    missSBM_fit)
+  generator$new(partlyObservedNet, netSampling, clusterInit, useCov)
+}
+
+## the class of the fit of a sampling design
+class_missSBM_fit <- function(netSampling) {
+  switch(netSampling,
+    "double-standard" = "missSBM_fit_doubleStandard",
+    "degree"          = "missSBM_fit_degree",
+    "missSBM_fit")
+}
 
 ## PUBLIC S3 METHODS FOR missSBMfit
 ## =========================================================================================
