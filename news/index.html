@@ -85,6 +85,8 @@
 <li>
 <code>block-dyad</code>: the expected log-likelihood of the sampling was the log of an expectation, which overestimated the objective and the ICL.</li>
 <li>
+<code>block-dyad</code>: the observation rate between two different blocks q and l was divided by a wrong number of dyads (n_q n_l - n_q instead of n_q n_l), which biased it by about 1/n_l and made it asymmetric in an undirected network. The M-step now maximizes the bound. In an undirected network, the sampling has Q(Q+1)/2 parameters in the penalty of the ICL, not Q^2.</li>
+<li>
 <code>block-node</code> and <code>block-dyad</code>: the sampling parameters were not reordered with the blocks of the SBM, so that <code>fittedSampling$parameters</code> and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> did not match <code>fittedSBM</code>.</li>
 <li>
 <code>imputedNetwork</code> now gives the imputations at the final parameters (they came from the last iteration of the variational EM).</li>

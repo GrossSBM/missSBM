@@ -13,6 +13,11 @@ Class for fitting a block-dyad sampling
 
 ## Active bindings
 
+- `df`:
+
+  the number of parameters: \\Q^2\\, or \\Q(Q+1)/2\\ in an undirected
+  network (\\\psi\\ is symmetric)
+
 - `vExpec`:
 
   variational expectation of the sampling
@@ -68,7 +73,9 @@ constructor
 ### `blockDyadSampling_fit$update_parameters()`
 
 update the parameters: the observation rate of the dyads between each
-pair of blocks
+pair of blocks, \\\hat\psi\_{q\ell} = (Z^\top R Z)\_{q\ell} / (Z^\top
+(R + \bar R) Z)\_{q\ell}\\, symmetrized in an undirected network (where
+R and \\\bar R\\ only hold the upper triangle)
 
 #### Usage
 
