@@ -11,17 +11,6 @@ Class for fitting a block-node sampling
 [`networkSamplingNodes_fit`](https://grosssbm.github.io/missSBM/reference/networkSamplingNodes_fit.md)
 -\> `blockNodeSampling_fit`
 
-## Active bindings
-
-- `vExpec`:
-
-  variational expectation of the sampling
-
-- `log_lambda`:
-
-  double, term for adjusting the imputation step which depends on the
-  type of sampling
-
 ## Methods
 
 ### Public methods
@@ -34,13 +23,14 @@ Class for fitting a block-node sampling
 
 - [`blockNodeSampling_fit$vExpec_at()`](#method-blockNodeSampling_fit-vExpec_at)
 
+- [`blockNodeSampling_fit$log_lambda()`](#method-blockNodeSampling_fit-log_lambda)
+
 - [`blockNodeSampling_fit$clone()`](#method-blockNodeSampling_fit-clone)
 
 Inherited methods
 
 - [`networkSampling$print()`](https://grosssbm.github.io/missSBM/reference/networkSampling.html#method-print)
 - [`networkSampling_fit$show()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-show)
-- [`networkSampling_fit$update_imputation()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-update_imputation)
 
 ------------------------------------------------------------------------
 
@@ -117,6 +107,23 @@ given memberships (used by the ICL, at the MAP memberships)
 - `Z`:
 
   an n x Q matrix of memberships
+
+------------------------------------------------------------------------
+
+### `blockNodeSampling_fit$log_lambda()`
+
+the term of the sampling in the update of the blocks: \\\log \psi_q\\
+for an observed node, \\\log(1 - \psi_q)\\ for a missing one
+
+#### Usage
+
+    blockNodeSampling_fit$log_lambda(Z = NULL)
+
+#### Arguments
+
+- `Z`:
+
+  not used: the sampling of a node only depends on its own block
 
 ------------------------------------------------------------------------
 

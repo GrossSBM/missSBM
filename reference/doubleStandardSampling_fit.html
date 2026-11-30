@@ -81,17 +81,6 @@ to dyad sampling, with one parameter.</p>
 <dd><p>the number of parameters: 2, or 1 with a single block (p0 = p1)</p></dd>
 
 
-    <dt><code>vExpec</code></dt>
-<dd><p>variational expectation of the log-likelihood of the sampling, the missing
-dyads being integrated out given the blocks:
-\(E_\tau[\log p(R \mid Y^o, Z)]\)</p></dd>
-
-
-    <dt><code>log_lambda</code></dt>
-<dd><p>Q x Q matrix, the log-probability that a dyad between blocks q and l is
-missing, the term of the missing dyads in the update of the blocks</p></dd>
-
-
     <dt><code>blockImputation</code></dt>
 <dd><p>Q x Q matrix, the posterior probability that a missing dyad between
 blocks q and l is an edge, with the current parameters</p></dd>
@@ -106,9 +95,9 @@ blocks q and l is an edge, with the current parameters</p></dd>
 <h3 id="public-methods">Public methods<a class="anchor" aria-label="anchor" href="#public-methods"></a></h3>
 <p></p><ul><li><p><a href="#method-doubleStandardSampling_fit-initialize"><code>doubleStandardSampling_fit$new()</code></a></p></li>
 <li><p><a href="#method-doubleStandardSampling_fit-update_parameters"><code>doubleStandardSampling_fit$update_parameters()</code></a></p></li>
-<li><p><a href="#method-doubleStandardSampling_fit-update_imputation"><code>doubleStandardSampling_fit$update_imputation()</code></a></p></li>
 <li><p><a href="#method-doubleStandardSampling_fit-reorder"><code>doubleStandardSampling_fit$reorder()</code></a></p></li>
 <li><p><a href="#method-doubleStandardSampling_fit-vExpec_at"><code>doubleStandardSampling_fit$vExpec_at()</code></a></p></li>
+<li><p><a href="#method-doubleStandardSampling_fit-log_lambda"><code>doubleStandardSampling_fit$log_lambda()</code></a></p></li>
 <li><p><a href="#method-doubleStandardSampling_fit-clone"><code>doubleStandardSampling_fit$clone()</code></a></p></li>
 </ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href="networkSampling.html#method-print"><code>networkSampling$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href="networkSampling_fit.html#method-show"><code>networkSampling_fit$show()</code></a></span></li>
@@ -161,34 +150,14 @@ observation rate (dyad sampling)</p></dd>
 
 </div>
 
-<p></p><hr><a id="method-doubleStandardSampling_fit-update_imputation"></a><div class="section">
-<h3 id="doublestandardsampling-fit-update-imputation-"><code>doubleStandardSampling_fit$update_imputation()</code><a class="anchor" aria-label="anchor" href="#doublestandardsampling-fit-update-imputation-"></a></h3>
-<p>no imputation is needed along the VEM: the missing dyads are integrated out
-given the blocks (see the field <code>blockImputation</code>)</p><div class="section">
-<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
-<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">doubleStandardSampling_fit</span><span class="op">$</span><span class="fu">update_imputation</span><span class="op">(</span><span class="va">...</span><span class="op">)</span></span></code></pre></div><p></p></div>
-</div><p></p><div class="section">
-<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
-<p></p><div class="arguments"><dl><dt><code>...</code></dt>
-<dd><p>use for compatibility</p></dd>
-
-
-</dl><p></p></div>
-</div><p></p><div class="section">
-<h4 id="returns">Returns<a class="anchor" aria-label="anchor" href="#returns"></a></h4>
-<p><code>NULL</code></p>
-</div>
-
-</div>
-
 <p></p><hr><a id="method-doubleStandardSampling_fit-reorder"></a><div class="section">
 <h3 id="doublestandardsampling-fit-reorder-"><code>doubleStandardSampling_fit$reorder()</code><a class="anchor" aria-label="anchor" href="#doublestandardsampling-fit-reorder-"></a></h3>
 <p>permute the parameters indexed by the blocks, after the blocks of the SBM
 were permuted</p><div class="section">
-<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
+<h4 id="usage-2">Usage<a class="anchor" aria-label="anchor" href="#usage-2"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">doubleStandardSampling_fit</span><span class="op">$</span><span class="fu">reorder</span><span class="op">(</span><span class="va">o</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<h4 id="arguments-2">Arguments<a class="anchor" aria-label="anchor" href="#arguments-2"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>o</code></dt>
 <dd><p>the permutation applied to the blocks (new block k is former block <code>o[k]</code>)</p></dd>
 
@@ -201,9 +170,28 @@ were permuted</p><div class="section">
 <p></p><hr><a id="method-doubleStandardSampling_fit-vExpec_at"></a><div class="section">
 <h3 id="doublestandardsampling-fit-vexpec-at-"><code>doubleStandardSampling_fit$vExpec_at()</code><a class="anchor" aria-label="anchor" href="#doublestandardsampling-fit-vexpec-at-"></a></h3>
 <p>the variational expectation of the log-likelihood of the sampling at given
-memberships (used by the ICL, at the MAP memberships)</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+memberships, the missing dyads being integrated out given the blocks:
+\(E_\tau[\log p(R \mid Y^o, Z)]\)</p><div class="section">
+<h4 id="usage-3">Usage<a class="anchor" aria-label="anchor" href="#usage-3"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">doubleStandardSampling_fit</span><span class="op">$</span><span class="fu">vExpec_at</span><span class="op">(</span><span class="va">Z</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-3">Arguments<a class="anchor" aria-label="anchor" href="#arguments-3"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>Z</code></dt>
+<dd><p>an n x Q matrix of memberships</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
+<p></p><hr><a id="method-doubleStandardSampling_fit-log_lambda"></a><div class="section">
+<h3 id="doublestandardsampling-fit-log-lambda-"><code>doubleStandardSampling_fit$log_lambda()</code><a class="anchor" aria-label="anchor" href="#doublestandardsampling-fit-log-lambda-"></a></h3>
+<p>the term of the missing dyads in the update of the blocks: for each node i
+and block q, \(\sum_j \sum_l Z_{jl} \log m_{ql}\) over the missing dyads (i, j) (the
+observed dyads give a term that does not depend on the blocks)</p><div class="section">
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">doubleStandardSampling_fit</span><span class="op">$</span><span class="fu">log_lambda</span><span class="op">(</span><span class="va">Z</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
 <h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>Z</code></dt>

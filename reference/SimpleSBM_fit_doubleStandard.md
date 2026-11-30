@@ -5,11 +5,14 @@ blocks q and l is missing with probability \\m\_{ql} = \pi\_{ql}(1 -
 p_1) + (1 - \pi\_{ql})(1 - p_0)\\, where \\(p_0, p_1)\\ are the
 parameters of the sampling: the update of the blocks gets the term
 \\\sum\_{j} \sum_l \tau\_{jl} \log m\_{ql}\\ over the missing dyads (i,
-j). The missing dyads tie the connectivity to \\(p_0, p_1)\\: the M-step
-maximizes over the three jointly, by EM on the missing dyads (the
-posterior probability that a missing dyad between blocks q and l is an
-edge is \\\nu\_{ql} = \pi\_{ql}(1 - p_1) / m\_{ql}\\), iterated to
-convergence, all in Q x Q given the memberships.
+j), given by the sampling (`log_lambda()` of
+[doubleStandardSampling_fit](https://grosssbm.github.io/missSBM/reference/doubleStandardSampling_fit.md)),
+as for the samplings depending on the blocks. The missing dyads tie the
+connectivity to \\(p_0, p_1)\\: the M-step maximizes over the three
+jointly, by EM on the missing dyads (the posterior probability that a
+missing dyad between blocks q and l is an edge is \\\nu\_{ql} =
+\pi\_{ql}(1 - p_1) / m\_{ql}\\), iterated to convergence, all in Q x Q
+given the memberships.
 
 It is not designed to be called directly by the user.
 
@@ -29,10 +32,6 @@ It is not designed to be called directly by the user.
 
 - [`SimpleSBM_fit_doubleStandard$update_parameters()`](#method-SimpleSBM_fit_doubleStandard-update_parameters)
 
-- [`SimpleSBM_fit_doubleStandard$update_blocks()`](#method-SimpleSBM_fit_doubleStandard-update_blocks)
-
-- [`SimpleSBM_fit_doubleStandard$polish_log_tau()`](#method-SimpleSBM_fit_doubleStandard-polish_log_tau)
-
 - [`SimpleSBM_fit_doubleStandard$clone()`](#method-SimpleSBM_fit_doubleStandard-clone)
 
 Inherited methods
@@ -47,8 +46,10 @@ Inherited methods
 - [`SimpleSBM_fit$doVEM()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-doVEM)
 - [`SimpleSBM_fit$get_state()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-get_state)
 - [`SimpleSBM_fit$initialize()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-initialize)
+- [`SimpleSBM_fit$polish_log_tau()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-polish_log_tau)
 - [`SimpleSBM_fit$reorder()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-reorder)
 - [`SimpleSBM_fit$set_state()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit.html#method-set_state)
+- [`SimpleSBM_fit_noCov$update_blocks()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit_noCov.html#method-update_blocks)
 - [`SimpleSBM_fit_noCov$vExpec_at()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit_noCov.html#method-vExpec_at)
 - [`SimpleSBM_fit_noCov$vExpec_imputed()`](https://grosssbm.github.io/missSBM/reference/SimpleSBM_fit_noCov.html#method-vExpec_imputed)
 
@@ -84,51 +85,6 @@ update parameters estimation (M-step)
 
 invisibly, the updated (p0, p1), or `NULL` if the SBM is fitted on the
 observed dyads
-
-------------------------------------------------------------------------
-
-### `SimpleSBM_fit_doubleStandard$update_blocks()`
-
-update variational estimation of blocks (VE-step)
-
-#### Usage
-
-    SimpleSBM_fit_doubleStandard$update_blocks(log_lambda = 0)
-
-#### Arguments
-
-- `log_lambda`:
-
-  Q x Q matrix, the log-probability that a dyad between blocks q and l
-  is missing (field `log_lambda` of
-  [doubleStandardSampling_fit](https://grosssbm.github.io/missSBM/reference/doubleStandardSampling_fit.md))
-
-------------------------------------------------------------------------
-
-### `SimpleSBM_fit_doubleStandard$polish_log_tau()`
-
-for each node, the log-likelihood of the observed data it would
-contribute to each class if hard-assigned there (parameters held fixed),
-used to decide node-swap moves in `missSBM_fit$polish()`.
-
-#### Usage
-
-    SimpleSBM_fit_doubleStandard$polish_log_tau(log_lambda = 0, ...)
-
-#### Arguments
-
-- `log_lambda`:
-
-  Q x Q matrix, the log-probability that a dyad between blocks q and l
-  is missing
-
-- `...`:
-
-  additional arguments, not used
-
-#### Returns
-
-an N x Q matrix
 
 ------------------------------------------------------------------------
 

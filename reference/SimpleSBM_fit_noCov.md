@@ -76,9 +76,10 @@ update variational estimation of blocks (VE-step)
 
 - `log_lambda`:
 
-  term of the sampling design depending on the blocks ('block-node' and
-  'block-dyad'), added to the update of the blocks; 0 for the other
-  designs
+  n x Q matrix, the term of the sampling in the update of the blocks
+  (`log_lambda()` of the sampling: 'block-node', 'block-dyad',
+  'double-standard'), added to the term of the observed dyads; 0 when
+  the sampling does not depend on the blocks
 
 - `...`:
 

@@ -11,16 +11,6 @@ Class for fitting a degree sampling
 [`networkSamplingNodes_fit`](https://grosssbm.github.io/missSBM/reference/networkSamplingNodes_fit.md)
 -\> `degreeSampling_fit`
 
-## Active bindings
-
-- `vExpec`:
-
-  lower bound of the variational expectation of the log-likelihood of
-  the sampling, by the bound of Jaakkola and Jordan: with x_i = a + b
-  D_i, \\\log \sigma(x) \geq \log \sigma(\zeta) + (x - \zeta)/2 +
-  h(\zeta)(x^2 - \zeta^2)\\ and \\\log(1 - \sigma(x)) = \log \sigma(x) -
-  x\\, in expectation over the imputations
-
 ## Methods
 
 ### Public methods
@@ -31,14 +21,16 @@ Class for fitting a degree sampling
 
 - [`degreeSampling_fit$update_imputation()`](#method-degreeSampling_fit-update_imputation)
 
+- [`degreeSampling_fit$vExpec_at()`](#method-degreeSampling_fit-vExpec_at)
+
 - [`degreeSampling_fit$clone()`](#method-degreeSampling_fit-clone)
 
 Inherited methods
 
 - [`networkSampling$print()`](https://grosssbm.github.io/missSBM/reference/networkSampling.html#method-print)
+- [`networkSampling_fit$log_lambda()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-log_lambda)
 - [`networkSampling_fit$reorder()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-reorder)
 - [`networkSampling_fit$show()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-show)
-- [`networkSampling_fit$vExpec_at()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-vExpec_at)
 
 ------------------------------------------------------------------------
 
@@ -106,6 +98,26 @@ a method to update the imputation of the missing entries.
 - `...`:
 
   use for compatibility
+
+------------------------------------------------------------------------
+
+### `degreeSampling_fit$vExpec_at()`
+
+lower bound of the variational expectation of the log-likelihood of the
+sampling, by the bound of Jaakkola and Jordan: with x_i = a + b D_i,
+\\\log \sigma(x) \geq \log \sigma(\zeta) + (x - \zeta)/2 +
+h(\zeta)(x^2 - \zeta^2)\\ and \\\log(1 - \sigma(x)) = \log \sigma(x) -
+x\\, in expectation over the imputations
+
+#### Usage
+
+    degreeSampling_fit$vExpec_at(Z = NULL)
+
+#### Arguments
+
+- `Z`:
+
+  not used: the sampling depends on the imputations, not on the blocks
 
 ------------------------------------------------------------------------
 

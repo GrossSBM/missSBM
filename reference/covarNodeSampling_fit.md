@@ -11,28 +11,23 @@ Class for fitting a node-centered sampling with covariate
 [`networkSamplingNodes_fit`](https://grosssbm.github.io/missSBM/reference/networkSamplingNodes_fit.md)
 -\> `covarNodeSampling_fit`
 
-## Active bindings
-
-- `vExpec`:
-
-  variational expectation of the sampling
-
 ## Methods
 
 ### Public methods
 
 - [`covarNodeSampling_fit$new()`](#method-covarNodeSampling_fit-initialize)
 
+- [`covarNodeSampling_fit$vExpec_at()`](#method-covarNodeSampling_fit-vExpec_at)
+
 - [`covarNodeSampling_fit$clone()`](#method-covarNodeSampling_fit-clone)
 
 Inherited methods
 
 - [`networkSampling$print()`](https://grosssbm.github.io/missSBM/reference/networkSampling.html#method-print)
+- [`networkSampling_fit$log_lambda()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-log_lambda)
 - [`networkSampling_fit$reorder()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-reorder)
 - [`networkSampling_fit$show()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-show)
-- [`networkSampling_fit$update_imputation()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-update_imputation)
 - [`networkSampling_fit$update_parameters()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-update_parameters)
-- [`networkSampling_fit$vExpec_at()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-vExpec_at)
 
 ------------------------------------------------------------------------
 
@@ -54,6 +49,22 @@ constructor
 - `...`:
 
   used for compatibility
+
+------------------------------------------------------------------------
+
+### `covarNodeSampling_fit$vExpec_at()`
+
+the variational expectation of the log-likelihood of the sampling
+
+#### Usage
+
+    covarNodeSampling_fit$vExpec_at(Z = NULL)
+
+#### Arguments
+
+- `Z`:
+
+  not used: the sampling does not depend on the blocks
 
 ------------------------------------------------------------------------
 

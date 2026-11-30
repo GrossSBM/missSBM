@@ -49,18 +49,6 @@
     <p><code><a href="networkSampling.html">networkSampling</a></code> -&gt; <code><a href="networkSampling_fit.html">networkSampling_fit</a></code> -&gt; <code><a href="networkSamplingNodes_fit.html">networkSamplingNodes_fit</a></code> -&gt; <code>blockNodeSampling_fit</code></p>
     </div>
     <div class="section level2">
-    <h2 id="active-bindings">Active bindings<a class="anchor" aria-label="anchor" href="#active-bindings"></a></h2>
-    <p></p><div class="r6-active-bindings"><dl><dt><code>vExpec</code></dt>
-<dd><p>variational expectation of the sampling</p></dd>
-
-
-    <dt><code>log_lambda</code></dt>
-<dd><p>double, term for adjusting the imputation step which depends on the type of sampling</p></dd>
-
-
-</dl><p></p></div>
-    </div>
-    <div class="section level2">
     <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 
 <div class="section">
@@ -69,10 +57,10 @@
 <li><p><a href="#method-blockNodeSampling_fit-update_parameters"><code>blockNodeSampling_fit$update_parameters()</code></a></p></li>
 <li><p><a href="#method-blockNodeSampling_fit-reorder"><code>blockNodeSampling_fit$reorder()</code></a></p></li>
 <li><p><a href="#method-blockNodeSampling_fit-vExpec_at"><code>blockNodeSampling_fit$vExpec_at()</code></a></p></li>
+<li><p><a href="#method-blockNodeSampling_fit-log_lambda"><code>blockNodeSampling_fit$log_lambda()</code></a></p></li>
 <li><p><a href="#method-blockNodeSampling_fit-clone"><code>blockNodeSampling_fit$clone()</code></a></p></li>
 </ul></div><p><details open><summary>Inherited methods</summary><ul><li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href="networkSampling.html#method-print"><code>networkSampling$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href="networkSampling_fit.html#method-show"><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_imputation"><a href="networkSampling_fit.html#method-update_imputation"><code>networkSampling_fit$update_imputation()</code></a></span></li>
 </ul></details></p><hr><a id="method-blockNodeSampling_fit-initialize"></a><div class="section">
 <h3 id="blocknodesampling-fit-new-"><code>blockNodeSampling_fit$new()</code><a class="anchor" aria-label="anchor" href="#blocknodesampling-fit-new-"></a></h3>
 <p>constructor</p><div class="section">
@@ -145,13 +133,30 @@ memberships (used by the ICL, at the MAP memberships)</p><div class="section">
 
 </div>
 
+<p></p><hr><a id="method-blockNodeSampling_fit-log_lambda"></a><div class="section">
+<h3 id="blocknodesampling-fit-log-lambda-"><code>blockNodeSampling_fit$log_lambda()</code><a class="anchor" aria-label="anchor" href="#blocknodesampling-fit-log-lambda-"></a></h3>
+<p>the term of the sampling in the update of the blocks: \(\log \psi_q\) for
+an observed node, \(\log(1 - \psi_q)\) for a missing one</p><div class="section">
+<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">blockNodeSampling_fit</span><span class="op">$</span><span class="fu">log_lambda</span><span class="op">(</span>Z <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div><p></p></div>
+</div><p></p><div class="section">
+<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<p></p><div class="arguments"><dl><dt><code>Z</code></dt>
+<dd><p>not used: the sampling of a node only depends on its own block</p></dd>
+
+
+</dl><p></p></div>
+</div>
+
+</div>
+
 <p></p><hr><a id="method-blockNodeSampling_fit-clone"></a><div class="section">
 <h3 id="blocknodesampling-fit-clone-"><code>blockNodeSampling_fit$clone()</code><a class="anchor" aria-label="anchor" href="#blocknodesampling-fit-clone-"></a></h3>
 <p>The objects of this class are cloneable with this method.</p><div class="section">
-<h4 id="usage-4">Usage<a class="anchor" aria-label="anchor" href="#usage-4"></a></h4>
+<h4 id="usage-5">Usage<a class="anchor" aria-label="anchor" href="#usage-5"></a></h4>
 <p></p><div class="r"><div class="sourceCode"><pre><code><span><span class="va">blockNodeSampling_fit</span><span class="op">$</span><span class="fu">clone</span><span class="op">(</span>deep <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div><p></p></div>
 </div><p></p><div class="section">
-<h4 id="arguments-4">Arguments<a class="anchor" aria-label="anchor" href="#arguments-4"></a></h4>
+<h4 id="arguments-5">Arguments<a class="anchor" aria-label="anchor" href="#arguments-5"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>deep</code></dt>
 <dd><p>Whether to make a deep clone.</p></dd>
 

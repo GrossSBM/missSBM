@@ -71,8 +71,7 @@
 <code><a href="../reference/estimateMissSBM.html">estimateMissSBM()</a></code> and <code><a href="../reference/observeNetwork.html">observeNetwork()</a></code> check their arguments with informative messages.</li>
 <li>
 <code><a href="../reference/estimateMissSBM.html">?estimateMissSBM</a></code> describes the parameters of every design and the model/design selection by the ICL.</li>
-<li>The fits of the <code>double-standard</code> and <code>degree</code> samplings have their own classes, <code>missSBM_fit_doubleStandard</code> and <code>missSBM_fit_degree</code>, inheriting from <code>missSBM_fit</code>, which implements the designs whose missing dyads are integrated out given the blocks. Their objects remain <code>missSBM_fit</code> (same fields and methods, <code>inherits(fit, "missSBM_fit")</code> is <code>TRUE</code>). Internally, <code>missSBM_fit$new()</code> is limited to the other designs, and <code><a href="../reference/new_missSBM_fit.html">new_missSBM_fit()</a></code> builds the fit of any design.</li>
-<li>The internal class of the SBM fitted under the <code>double-standard</code> sampling is renamed <code>SimpleSBM_fit_doubleStandard</code> (formerly <code>SimpleSBM_fit_MNAR</code>, which suggested that it served all the MNAR designs), as <code>SimpleSBM_fit_degree</code> for <code>degree</code>: it is the class of <code>fittedSBM</code> for this design.</li>
+<li>The fits of the <code>double-standard</code> and <code>degree</code> samplings are objects of classes <code>missSBM_fit_doubleStandard</code> and <code>missSBM_fit_degree</code>, which inherit from <code>missSBM_fit</code> (same fields and methods).</li>
 </ul></div>
 <div class="section level3">
 <h3 id="memory-and-speed-1-2-0">Memory and speed<a class="anchor" aria-label="anchor" href="#memory-and-speed-1-2-0"></a></h3>
@@ -85,7 +84,7 @@
 <li>
 <code>block-dyad</code>: the expected log-likelihood of the sampling was the log of an expectation, which overestimated the objective and the ICL.</li>
 <li>
-<code>block-dyad</code>: the observation rate between two different blocks q and l was divided by a wrong number of dyads (n_q n_l - n_q instead of n_q n_l), which biased it by about 1/n_l and made it asymmetric in an undirected network. The M-step now maximizes the bound. In an undirected network, the sampling has Q(Q+1)/2 parameters in the penalty of the ICL, not Q^2.</li>
+<code>block-dyad</code>: the observation rates between two different blocks were slightly biased (wrong count of dyads), and asymmetric in an undirected network, where the ICL also counted Q^2 sampling parameters instead of Q(Q+1)/2.</li>
 <li>
 <code>block-node</code> and <code>block-dyad</code>: the sampling parameters were not reordered with the blocks of the SBM, so that <code>fittedSampling$parameters</code> and <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> did not match <code>fittedSBM</code>.</li>
 <li>
@@ -94,7 +93,6 @@
 <li>
 <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> of a <code>missSBM_collection</code> failed; it now prints the collection, as for a fit.</li>
 <li>The <code>war</code> data sets were stored by an old version of igraph, which printed a conversion message when used.</li>
-<li>Tests: the reference tests against <code>sbm</code> run sequentially (<code>nbCores = 1</code>), avoiding a segfault on macOS (<code>r-oldrel-macos-arm64</code>).</li>
 </ul></div>
 </div>
     <div class="section level2">

@@ -18,15 +18,6 @@ Class for fitting a block-dyad sampling
   the number of parameters: \\Q^2\\, or \\Q(Q+1)/2\\ in an undirected
   network (\\\psi\\ is symmetric)
 
-- `vExpec`:
-
-  variational expectation of the sampling
-
-- `log_lambda`:
-
-  matrix, term for adjusting the imputation step which depends on the
-  type of sampling
-
 ## Methods
 
 ### Public methods
@@ -39,13 +30,14 @@ Class for fitting a block-dyad sampling
 
 - [`blockDyadSampling_fit$vExpec_at()`](#method-blockDyadSampling_fit-vExpec_at)
 
+- [`blockDyadSampling_fit$log_lambda()`](#method-blockDyadSampling_fit-log_lambda)
+
 - [`blockDyadSampling_fit$clone()`](#method-blockDyadSampling_fit-clone)
 
 Inherited methods
 
 - [`networkSampling$print()`](https://grosssbm.github.io/missSBM/reference/networkSampling.html#method-print)
 - [`networkSampling_fit$show()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-show)
-- [`networkSampling_fit$update_imputation()`](https://grosssbm.github.io/missSBM/reference/networkSampling_fit.html#method-update_imputation)
 
 ------------------------------------------------------------------------
 
@@ -114,11 +106,33 @@ SBM were permuted
 ### `blockDyadSampling_fit$vExpec_at()`
 
 the variational expectation of the log-likelihood of the sampling at
-given memberships (used by the ICL, at the MAP memberships)
+given memberships: the expectation of the log (not the log of the
+expectation), consistent with the update of psi and with log_lambda,
+computed through \\Z^\top R Z\\ and \\Z^\top \bar R Z\\, without any n x
+n matrix
 
 #### Usage
 
     blockDyadSampling_fit$vExpec_at(Z)
+
+#### Arguments
+
+- `Z`:
+
+  an n x Q matrix of memberships
+
+------------------------------------------------------------------------
+
+### `blockDyadSampling_fit$log_lambda()`
+
+the term of the sampling in the update of the blocks: for each node i
+and block q, \\\sum_j \sum_l Z\_{jl} \log \psi\_{ql}\\ over its observed
+dyads (i, j), plus the same with \\\log(1 - \psi\_{ql})\\ over its
+missing dyads
+
+#### Usage
+
+    blockDyadSampling_fit$log_lambda(Z)
 
 #### Arguments
 

@@ -103,8 +103,9 @@
 </div><p></p><div class="section">
 <h4 id="arguments-1">Arguments<a class="anchor" aria-label="anchor" href="#arguments-1"></a></h4>
 <p></p><div class="arguments"><dl><dt><code>log_lambda</code></dt>
-<dd><p>term of the sampling design depending on the blocks ('block-node' and
-'block-dyad'), added to the update of the blocks; 0 for the other designs</p></dd>
+<dd><p>n x Q matrix, the term of the sampling in the update of the blocks
+(<code>log_lambda()</code> of the sampling: 'block-node', 'block-dyad', 'double-standard'),
+added to the term of the observed dyads; 0 when the sampling does not depend on the blocks</p></dd>
 
       <dt><code>...</code></dt>
 <dd><p>additional arguments, only required for MNAR cases</p></dd>

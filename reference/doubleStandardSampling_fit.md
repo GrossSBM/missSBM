@@ -31,17 +31,6 @@ parameter.
 
   the number of parameters: 2, or 1 with a single block (p0 = p1)
 
-- `vExpec`:
-
-  variational expectation of the log-likelihood of the sampling, the
-  missing dyads being integrated out given the blocks: \\E\_\tau\[\log
-  p(R \mid Y^o, Z)\]\\
-
-- `log_lambda`:
-
-  Q x Q matrix, the log-probability that a dyad between blocks q and l
-  is missing, the term of the missing dyads in the update of the blocks
-
 - `blockImputation`:
 
   Q x Q matrix, the posterior probability that a missing dyad between
@@ -55,11 +44,11 @@ parameter.
 
 - [`doubleStandardSampling_fit$update_parameters()`](#method-doubleStandardSampling_fit-update_parameters)
 
-- [`doubleStandardSampling_fit$update_imputation()`](#method-doubleStandardSampling_fit-update_imputation)
-
 - [`doubleStandardSampling_fit$reorder()`](#method-doubleStandardSampling_fit-reorder)
 
 - [`doubleStandardSampling_fit$vExpec_at()`](#method-doubleStandardSampling_fit-vExpec_at)
+
+- [`doubleStandardSampling_fit$log_lambda()`](#method-doubleStandardSampling_fit-log_lambda)
 
 - [`doubleStandardSampling_fit$clone()`](#method-doubleStandardSampling_fit-clone)
 
@@ -127,27 +116,6 @@ and the current blocks
 
 ------------------------------------------------------------------------
 
-### `doubleStandardSampling_fit$update_imputation()`
-
-no imputation is needed along the VEM: the missing dyads are integrated
-out given the blocks (see the field `blockImputation`)
-
-#### Usage
-
-    doubleStandardSampling_fit$update_imputation(...)
-
-#### Arguments
-
-- `...`:
-
-  use for compatibility
-
-#### Returns
-
-`NULL`
-
-------------------------------------------------------------------------
-
 ### `doubleStandardSampling_fit$reorder()`
 
 permute the parameters indexed by the blocks, after the blocks of the
@@ -169,11 +137,31 @@ SBM were permuted
 ### `doubleStandardSampling_fit$vExpec_at()`
 
 the variational expectation of the log-likelihood of the sampling at
-given memberships (used by the ICL, at the MAP memberships)
+given memberships, the missing dyads being integrated out given the
+blocks: \\E\_\tau\[\log p(R \mid Y^o, Z)\]\\
 
 #### Usage
 
     doubleStandardSampling_fit$vExpec_at(Z)
+
+#### Arguments
+
+- `Z`:
+
+  an n x Q matrix of memberships
+
+------------------------------------------------------------------------
+
+### `doubleStandardSampling_fit$log_lambda()`
+
+the term of the missing dyads in the update of the blocks: for each node
+i and block q, \\\sum_j \sum_l Z\_{jl} \log m\_{ql}\\ over the missing
+dyads (i, j) (the observed dyads give a term that does not depend on the
+blocks)
+
+#### Usage
+
+    doubleStandardSampling_fit$log_lambda(Z)
 
 #### Arguments
 
