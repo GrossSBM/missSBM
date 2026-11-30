@@ -14,10 +14,6 @@ Class for fitting a block-dyad sampling
   \describe{
     \item{\code{df}}{the number of parameters: \eqn{Q^2}, or \eqn{Q(Q+1)/2} in an undirected network
 (\eqn{\psi} is symmetric)}
-
-    \item{\code{vExpec}}{variational expectation of the sampling}
-
-    \item{\code{log_lambda}}{matrix, term for adjusting the imputation step which depends on the type of sampling}
   }
   \if{html}{\out{</div>}}
 }
@@ -28,6 +24,7 @@ Class for fitting a block-dyad sampling
     \item \href{#method-blockDyadSampling_fit-update_parameters}{\code{blockDyadSampling_fit$update_parameters()}}
     \item \href{#method-blockDyadSampling_fit-reorder}{\code{blockDyadSampling_fit$reorder()}}
     \item \href{#method-blockDyadSampling_fit-vExpec_at}{\code{blockDyadSampling_fit$vExpec_at()}}
+    \item \href{#method-blockDyadSampling_fit-log_lambda}{\code{blockDyadSampling_fit$log_lambda()}}
     \item \href{#method-blockDyadSampling_fit-clone}{\code{blockDyadSampling_fit$clone()}}
   }
 }
@@ -35,7 +32,6 @@ Class for fitting a block-dyad sampling
 <ul>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href='../../missSBM/html/networkSampling.html#method-networkSampling-print'><code>networkSampling$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-show'><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_imputation"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_imputation'><code>networkSampling_fit$update_imputation()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -106,10 +102,33 @@ were permuted
 \if{latex}{\out{\hypertarget{method-blockDyadSampling_fit-vExpec_at}{}}}
 \subsection{\code{blockDyadSampling_fit$vExpec_at()}}{
   the variational expectation of the log-likelihood of the sampling at given
-memberships (used by the ICL, at the MAP memberships)
+memberships: the expectation of the log (not the log of the expectation), consistent
+with the update of psi and with log_lambda, computed through \eqn{Z^\top R Z} and
+\eqn{Z^\top \bar R Z}, without any n x n matrix
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{blockDyadSampling_fit$vExpec_at(Z)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{an n x Q matrix of memberships}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-blockDyadSampling_fit-log_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-blockDyadSampling_fit-log_lambda}{}}}
+\subsection{\code{blockDyadSampling_fit$log_lambda()}}{
+  the term of the sampling in the update of the blocks: for each node i and
+block q, \eqn{\sum_j \sum_l Z_{jl} \log \psi_{ql}} over its observed dyads (i, j), plus
+the same with \eqn{\log(1 - \psi_{ql})} over its missing dyads
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{blockDyadSampling_fit$log_lambda(Z)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

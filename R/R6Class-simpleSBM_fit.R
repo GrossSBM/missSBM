@@ -177,15 +177,16 @@ R6::R6Class(classname = "SimpleSBM_fit_noCov",
       invisible(res)
     },
     #' @description update variational estimation of blocks (VE-step)
-    #' @param log_lambda term of the sampling design depending on the blocks ('block-node' and
-    #'   'block-dyad'), added to the update of the blocks; 0 for the other designs
+    #' @param log_lambda n x Q matrix, the term of the sampling in the update of the blocks
+    #'   (\code{log_lambda()} of the sampling: 'block-node', 'block-dyad', 'double-standard'),
+    #'   added to the term of the observed dyads; 0 when the sampling does not depend on the blocks
     #' @param ... additional arguments, only required for MNAR cases
     update_blocks =   function(log_lambda = 0, ...) {
       private$imputation_cache <- NULL
       if (identical(log_lambda, 0)) {
+        ## no sampling term: the E-step and the normalization in one pass, in C++
         private$Z <- private$E_step(private$Y, private$R, private$Z, private$theta$mean, private$pi)
       } else if (self$nbBlocks > 1) {
-        ## sampling depending on the blocks (block-node, block-dyad): observed dyads + sampling term
         private$Z <- .softmax_rows(private$log_tau(private$Z) + log_lambda)
       }
     },
@@ -284,7 +285,9 @@ R6::R6Class(classname = "SimpleSBM_fit_withCov",
 #' The missing dyads are integrated out given the blocks. A dyad between blocks q and l is
 #' missing with probability \eqn{m_{ql} = \pi_{ql}(1 - p_1) + (1 - \pi_{ql})(1 - p_0)}, where
 #' \eqn{(p_0, p_1)} are the parameters of the sampling: the update of the blocks gets the term
-#' \eqn{\sum_{j} \sum_l \tau_{jl} \log m_{ql}} over the missing dyads (i, j). The missing dyads
+#' \eqn{\sum_{j} \sum_l \tau_{jl} \log m_{ql}} over the missing dyads (i, j), given by the sampling
+#' (\code{log_lambda()} of [doubleStandardSampling_fit]), as for the samplings depending on the
+#' blocks. The missing dyads
 #' tie the connectivity to \eqn{(p_0, p_1)}: the M-step maximizes over the three jointly, by EM
 #' on the missing dyads (the posterior probability that a missing dyad between blocks q and l
 #' is an edge is \eqn{\nu_{ql} = \pi_{ql}(1 - p_1) / m_{ql}}), iterated to convergence, all in
@@ -296,14 +299,6 @@ R6::R6Class(classname = "SimpleSBM_fit_withCov",
 SimpleSBM_fit_doubleStandard <-
 R6::R6Class(classname = "SimpleSBM_fit_doubleStandard",
   inherit = SimpleSBM_fit_noCov,
-  private = list(
-    ## term of the missing dyads in the update of the blocks: for each node i and block q, the sum
-    ## over its missing dyads (i, j) of sum_l Z_jl log m_ql (both triangles if undirected)
-    missing_term = function(Z, log_m) {
-      if (identical(log_m, 0)) return(0) # no sampling term (the SBM alone)
-      as.matrix(private$S %*% Z %*% t(log_m) + Matrix::crossprod(private$S, Z) %*% log_m) # no transpose of S
-    }
-  ),
   public = list(
     #' @description update parameters estimation (M-step)
     #' @param psi the parameters (p0, p1) of the sampling, starting point of the joint M-step.
@@ -340,26 +335,6 @@ R6::R6Class(classname = "SimpleSBM_fit_doubleStandard",
       private$theta$mean <- theta
       private$pi <- check_boundaries(colMeans(Z))
       invisible(psi)
-    },
-    #' @description update variational estimation of blocks (VE-step)
-    #' @param log_lambda Q x Q matrix, the log-probability that a dyad between blocks q and l is
-    #'   missing (field \code{log_lambda} of [doubleStandardSampling_fit])
-    update_blocks = function(log_lambda = 0) {
-      private$imputation_cache <- NULL
-      if (self$nbBlocks > 1) {
-        private$Z <- .softmax_rows(private$log_tau(private$Z) + private$missing_term(private$Z, log_lambda))
-      }
-    },
-    #' @description for each node, the log-likelihood of the observed data it would contribute
-    #'   to each class if hard-assigned there (parameters held fixed), used to decide node-swap
-    #'   moves in \code{missSBM_fit$polish()}.
-    #' @param log_lambda Q x Q matrix, the log-probability that a dyad between blocks q and l is
-    #'   missing
-    #' @param ... additional arguments, not used
-    #' @return an N x Q matrix
-    polish_log_tau = function(log_lambda = 0, ...) {
-      Zhard <- self$indMemberships
-      private$log_tau(Zhard) + private$missing_term(Zhard, log_lambda)
     }
   )
 )

@@ -1,14 +1,43 @@
+## the log-likelihood of Bernoulli rates p (a scalar, or a vector or a matrix of rates) given the
+## numbers of observed and of missing units n_o and n_m (expected numbers, or 0/1 indicators),
+## with 0 log 0 = 0: a rate of 0 (resp. 1) has no observed (resp. missing) unit
+.loglik_rates <- function(n_o, n_m, p) {
+  sum(n_o * log(p + (p == 0))) + sum(n_m * log(1 - p + (p == 1)))
+}
+
+## for each node i and block q, the term of a Q x Q matrix L over the dyads of the pattern M
+## (M_ij != 0) where i is either end: sum_j sum_l (M_ij Z_jl L_ql + M_ji Z_jl L_lq), computed
+## without transposing M
+.dyad_block_term <- function(M, Z, L) {
+  as.matrix(M %*% Z %*% t(L) + Matrix::crossprod(M, Z) %*% L)
+}
+
 #' Virtual class of the fits of a sampling design
 #'
 #' The mother of [`networkSamplingDyads_fit`] and [`networkSamplingNodes_fit`], with the defaults
-#' of a MAR design: no parameter indexed by the blocks, nothing to update along the VEM.
+#' of a sampling that does not depend on the blocks: no parameter indexed by the blocks, nothing
+#' to update along the VEM, no term in the update of the blocks. Each design defines
+#' \code{vExpec_at(Z)}, the expected log-likelihood of the sampling at memberships Z (which it
+#' ignores if it does not depend on the blocks); \code{vExpec} is its value at the memberships of
+#' the last update of the parameters.
 #' @include R6Class-networkSampling.R
 #' @import R6
 networkSampling_fit <-
   R6::R6Class(classname = "networkSampling_fit",
   inherit = networkSampling,
   private = list(
-    card = NULL # number of sampling units (dyads or nodes), counted by the penalty
+    card   = NULL, # number of sampling units (dyads or nodes), counted by the penalty
+    card_o = NULL, # number of observed units
+    card_m = NULL, # number of missing units
+    Z      = NULL, # memberships of the last update of the parameters (designs depending on the blocks)
+    y      = NULL, # 0/1 indicator of the observed units (designs with covariates)
+    ## logistic regression of the observation of the units on the covariates X (with the intercept)
+    fit_logistic = function(X, y) {
+      glm_out     <- suppressWarnings(glm.fit(X, y, family = binomial()))
+      private$psi <- coefficients(glm_out)
+      private$rho <- fitted(glm_out)
+      private$y   <- y
+    }
   ),
   public = list(
     #' @description show method
@@ -17,28 +46,31 @@ networkSampling_fit <-
       cat("  $penalty, $vExpec\n")
     },
     #' @description update the parameters along the VEM: nothing to do by default, the
-    #'   parameters of a MAR design not depending on the SBM
+    #'   parameters of a sampling not depending on the blocks being estimated once
     #' @param ... use for compatibility
     update_parameters = function(...) {invisible(NULL)},
-    #' @description a method to update the imputation of the missing entries.
-    #' @param nu the matrix of (uncorrected) imputation for missing entries
-    update_imputation = function(nu) {nu},
     #' @description permute the parameters indexed by the blocks, after the blocks of the SBM
     #'   were permuted. By default, nothing to do (no parameter indexed by the blocks)
     #' @param o the permutation applied to the blocks (new block k is former block \code{o[k]})
     reorder = function(o) {invisible(self)},
     #' @description the variational expectation of the log-likelihood of the sampling at given
-    #'   memberships (used by the ICL, at the MAP memberships)
+    #'   memberships (used by the ICL, at the MAP memberships), defined by each design
     #' @param Z an n x Q matrix of memberships
-    vExpec_at = function(Z) {self$vExpec} # the sampling does not depend on the blocks
+    vExpec_at = function(Z) {stop("vExpec_at() is defined by each sampling design")},
+    #' @description the term of the sampling in the update of the blocks (log lambda): for each
+    #'   node i and block q, the expected log-likelihood of the sampling terms involving i if it
+    #'   were in block q, the other nodes following the memberships Z. 0 when the sampling does
+    #'   not depend on the blocks
+    #' @param Z an n x Q matrix of memberships
+    log_lambda = function(Z) {0}
   ),
   active = list(
     #' @field penalty double, value of the penalty term in ICL: the parameters of the sampling
     #'   count all the sampling units (dyads or nodes), the sampling matrix being fully observed
     penalty = function(value) {log(private$card) * self$df},
-    #' @field log_lambda the term of the sampling in the update of the blocks: 0 when it does not
-    #'   depend on them
-    log_lambda = function(value) {0}
+    #' @field vExpec variational expectation of the log-likelihood of the sampling, at the
+    #'   memberships of the last update of the parameters
+    vExpec = function(value) {self$vExpec_at(private$Z)}
   )
 )
 
@@ -47,21 +79,15 @@ networkSampling_fit <-
 networkSamplingDyads_fit <-
   R6::R6Class(classname = "networkSamplingDyads_fit",
   inherit = networkSampling_fit,
-  private = list(
-    card_D   = NULL, # number of possible dyads in the network
-    card_D_o = NULL, # number of observed dyads in the network
-    card_D_m = NULL  # number of missing dyads in the network
-  ),
   public = list(
     #' @description constructor
     #' @param partlyObservedNetwork a object with class partlyObservedNetwork representing the observed data with possibly missing entries
     #' @param name a character for the name of sampling to fit on the partlyObservedNetwork
     initialize = function(partlyObservedNetwork, name) {
-      private$name     <- name
-      private$card_D   <- partlyObservedNetwork$nbDyads
-      private$card_D_o <- sum(partlyObservedNetwork$samplingMatrix)
-      private$card_D_m <- private$card_D - private$card_D_o
-      private$card     <- private$card_D
+      private$name   <- name
+      private$card   <- partlyObservedNetwork$nbDyads
+      private$card_o <- sum(partlyObservedNetwork$samplingMatrix)
+      private$card_m <- private$card - private$card_o
     }
   )
 )
@@ -72,22 +98,18 @@ networkSamplingNodes_fit <-
   R6::R6Class(classname = "networkSamplingNodes_fit",
   inherit = networkSampling_fit,
   private = list(
-    card_N   = NULL, # number of nodes in the network
-    card_N_o = NULL, # number of observed nodes
-    card_N_m = NULL, # number of missing nodes
-    N_obs    = NULL  # boolean for observed nodes
+    N_obs = NULL  # boolean for observed nodes
   ),
   public = list(
     #' @description constructor
     #' @param partlyObservedNetwork a object with class partlyObservedNetwork representing the observed data with possibly missing entries
     #' @param name a character for the name of sampling to fit on the partlyObservedNetwork
     initialize = function(partlyObservedNetwork, name) {
-      private$name     <- name
-      private$N_obs    <- partlyObservedNetwork$observedNodes
-      private$card_N   <- partlyObservedNetwork$nbNodes
-      private$card_N_o <- sum(partlyObservedNetwork$observedNodes)
-      private$card_N_m <- private$card_N - private$card_N_o
-      private$card     <- private$card_N
+      private$name   <- name
+      private$N_obs  <- partlyObservedNetwork$observedNodes
+      private$card   <- partlyObservedNetwork$nbNodes
+      private$card_o <- sum(partlyObservedNetwork$observedNodes)
+      private$card_m <- private$card - private$card_o
     }
   )
 )
@@ -101,16 +123,11 @@ dyadSampling_fit <-
     #' @param ... used for compatibility
     initialize = function(partlyObservedNetwork, ...) {
       super$initialize(partlyObservedNetwork, "dyad")
-      private$psi <- check_boundaries(private$card_D_o / private$card_D)
-    }
-  ),
-  active = list(
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function(value) {
-      res <- private$card_D_o * log(private$psi + 1 * (private$psi == 0)) +
-        private$card_D_m * log(1 - private$psi + 1 * (private$psi == 1))
-      res
-    }
+      private$psi <- check_boundaries(private$card_o / private$card)
+    },
+    #' @description the variational expectation of the log-likelihood of the sampling
+    #' @param Z not used: the sampling does not depend on the blocks
+    vExpec_at = function(Z = NULL) {.loglik_rates(private$card_o, private$card_m, private$psi)}
   )
 )
 
@@ -125,19 +142,11 @@ covarDyadSampling_fit <-
       super$initialize(partlyObservedNetwork, "covar-dyad")
       dyads <- which(valid_dyads(dim(partlyObservedNetwork$networkData), partlyObservedNetwork$is_directed), arr.ind = TRUE)
       X <- cbind(1, apply(partlyObservedNetwork$covarArray, 3, function(x) x[dyads]))
-      y <- partlyObservedNetwork$samplingMatrix[dyads]
-      glm_out     <- suppressWarnings(glm.fit(X, y, family = binomial()))
-      private$psi <- coefficients(glm_out)
-      y_hat <- fitted(glm_out)
-      private$rho <- list(obs = y_hat[y == 1], miss = y_hat[y == 0])
-    }
-  ),
-  active = list(
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function(value) {
-      res <- sum(log(1 - private$rho$miss)) + sum(log(private$rho$obs))
-      res
-    }
+      private$fit_logistic(X, partlyObservedNetwork$samplingMatrix[dyads])
+    },
+    #' @description the variational expectation of the log-likelihood of the sampling
+    #' @param Z not used: the sampling does not depend on the blocks
+    vExpec_at = function(Z = NULL) {.loglik_rates(private$y, 1 - private$y, private$rho)}
   )
 )
 
@@ -150,16 +159,11 @@ nodeSampling_fit <-
     #' @param ... used for compatibility
     initialize = function(partlyObservedNetwork, ...) {
       super$initialize(partlyObservedNetwork, "node")
-      private$psi <- private$card_N_o / (private$card_N_o + private$card_N_m)
-    }
-  ),
-  active = list(
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function() {
-      res <- private$card_N_o * log(private$psi + 1 * (private$psi == 0)) +
-        private$card_N_m * log(1 - private$psi + 1 * (private$psi == 1) )
-      res
-    }
+      private$psi <- private$card_o / private$card
+    },
+    #' @description the variational expectation of the log-likelihood of the sampling
+    #' @param Z not used: the sampling does not depend on the blocks
+    vExpec_at = function(Z = NULL) {.loglik_rates(private$card_o, private$card_m, private$psi)}
   )
 )
 
@@ -172,18 +176,11 @@ covarNodeSampling_fit <-
     #' @param ... used for compatibility
     initialize = function(partlyObservedNetwork, ...) {
       super$initialize(partlyObservedNetwork, "covar-node")
-      y <- 1 * (partlyObservedNetwork$observedNodes)
-      glm_out     <- suppressWarnings(glm.fit(cbind(1, partlyObservedNetwork$covarMatrix), y, family = binomial()))
-      private$psi <- coefficients(glm_out)
-      private$rho <- fitted(glm_out)
-    }
-  ),
-  active = list(
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function() {
-      res <- sum(log(private$rho[private$N_obs])) + sum(log(1 - private$rho[!private$N_obs]))
-      res
-    }
+      private$fit_logistic(cbind(1, partlyObservedNetwork$covarMatrix), 1 * (partlyObservedNetwork$observedNodes))
+    },
+    #' @description the variational expectation of the log-likelihood of the sampling
+    #' @param Z not used: the sampling does not depend on the blocks
+    vExpec_at = function(Z = NULL) {.loglik_rates(private$y, 1 - private$y, private$rho)}
   )
 )
 
@@ -207,23 +204,12 @@ doubleStandardSampling_fit <-
     So     = NULL, ## number of observed edges
     So.bar = NULL, ## number of observed non-edges
     S      = NULL, ## pattern of the missing dyads (upper triangle if undirected)
-    Z      = NULL, ## memberships of the last update of the parameters
-    ZtSZ   = NULL, ## Z' S Z: number of missing dyads between blocks q and l
     theta  = NULL, ## connectivity of the SBM at the last update of the parameters
     ## probability that a dyad between blocks q and l is missing
     m      = function() private$theta * (1 - private$psi[2]) + (1 - private$theta) * (1 - private$psi[1]),
     ## posterior probability that a missing dyad between blocks q and l is an edge
     nu     = function() check_boundaries(private$theta * (1 - private$psi[2]) / private$m()),
-    single_block = function() ncol(private$Z) == 1,
-    ## the log-likelihood of the sampling given the numbers of missing dyads between the blocks
-    vExpec_given = function(ZtSZ) {
-      log(private$psi[2]) * private$So + log(private$psi[1]) * private$So.bar + sum(ZtSZ * log(private$m()))
-    },
-    set_blocks = function(Z, theta) {
-      private$Z     <- Z
-      private$ZtSZ  <- .block_counts(Z, private$S)
-      private$theta <- theta
-    }
+    single_block = function() ncol(private$Z) == 1
   ),
   public = list(
     #' @description constructor
@@ -232,11 +218,12 @@ doubleStandardSampling_fit <-
     initialize = function(partlyObservedNetwork, blockInit, connectInit) {
       super$initialize(partlyObservedNetwork, "double-standard")
       private$So     <- sum(partlyObservedNetwork$networkData)
-      private$So.bar <- private$card_D_o - private$So
+      private$So.bar <- private$card_o - private$So
       private$S      <- partlyObservedNetwork$samplingMatrixBar
       ## starts from dyad sampling, p0 = p1
-      private$psi    <- rep(private$card_D_o / private$card_D, 2)
-      private$set_blocks(blockInit, connectInit)
+      private$psi    <- rep(private$card_o / private$card, 2)
+      private$Z      <- blockInit
+      private$theta  <- connectInit
     },
     #' @description stores the parameters, updated jointly with the connectivity of the SBM
     #'   (see [SimpleSBM_fit_doubleStandard]), and the current blocks
@@ -246,40 +233,37 @@ doubleStandardSampling_fit <-
     #'   observation rate (dyad sampling)
     #' @param ... use for compatibility
     update_parameters = function(Z, theta, psi = NULL, ...) {
-      private$set_blocks(Z, theta)
+      private$Z     <- Z
+      private$theta <- theta
       private$psi <- if (private$single_block() || is.null(psi))
-        rep(private$card_D_o / private$card_D, 2) else psi
+        rep(private$card_o / private$card, 2) else psi
       invisible(self)
     },
-    #' @description no imputation is needed along the VEM: the missing dyads are integrated out
-    #'   given the blocks (see the field \code{blockImputation})
-    #' @param ... use for compatibility
-    #' @return \code{NULL}
-    update_imputation = function(...) {NULL},
     #' @description permute the parameters indexed by the blocks, after the blocks of the SBM
     #'   were permuted
     #' @param o the permutation applied to the blocks (new block k is former block \code{o[k]})
     reorder = function(o) {
       private$Z     <- private$Z[, o, drop = FALSE]
-      private$ZtSZ  <- private$ZtSZ[o, o, drop = FALSE]
       private$theta <- private$theta[o, o, drop = FALSE]
       invisible(self)
     },
     #' @description the variational expectation of the log-likelihood of the sampling at given
-    #'   memberships (used by the ICL, at the MAP memberships)
+    #'   memberships, the missing dyads being integrated out given the blocks:
+    #'   \eqn{E_\tau[\log p(R \mid Y^o, Z)]}
     #' @param Z an n x Q matrix of memberships
-    vExpec_at = function(Z) {private$vExpec_given(.block_counts(Z, private$S))}
+    vExpec_at = function(Z) {
+      log(private$psi[2]) * private$So + log(private$psi[1]) * private$So.bar +
+        sum(.block_counts(Z, private$S) * log(private$m()))
+    },
+    #' @description the term of the missing dyads in the update of the blocks: for each node i
+    #'   and block q, \eqn{\sum_j \sum_l Z_{jl} \log m_{ql}} over the missing dyads (i, j) (the
+    #'   observed dyads give a term that does not depend on the blocks)
+    #' @param Z an n x Q matrix of memberships
+    log_lambda = function(Z) {.dyad_block_term(private$S, Z, log(private$m()))}
   ),
   active = list(
     #' @field df the number of parameters: 2, or 1 with a single block (p0 = p1)
     df = function(value) {if (private$single_block()) 1 else 2},
-    #' @field vExpec variational expectation of the log-likelihood of the sampling, the missing
-    #'   dyads being integrated out given the blocks:
-    #'   \eqn{E_\tau[\log p(R \mid Y^o, Z)]}
-    vExpec = function(value) {private$vExpec_given(private$ZtSZ)},
-    #' @field log_lambda Q x Q matrix, the log-probability that a dyad between blocks q and l is
-    #'   missing, the term of the missing dyads in the update of the blocks
-    log_lambda = function(value) {log(private$m())},
     #' @field blockImputation Q x Q matrix, the posterior probability that a missing dyad between
     #'   blocks q and l is an edge, with the current parameters
     blockImputation = function(value) {private$nu()}
@@ -293,7 +277,6 @@ blockDyadSampling_fit <-
   private  = list(
     R        = NULL,  ## sampling matrix
     S        = NULL,
-    Z        = NULL,
     directed = NULL
   ),
   public = list(
@@ -328,15 +311,19 @@ blockDyadSampling_fit <-
       invisible(self)
     },
     #' @description the variational expectation of the log-likelihood of the sampling at given
-    #'   memberships (used by the ICL, at the MAP memberships)
+    #'   memberships: the expectation of the log (not the log of the expectation), consistent
+    #'   with the update of psi and with log_lambda, computed through \eqn{Z^\top R Z} and
+    #'   \eqn{Z^\top \bar R Z}, without any n x n matrix
     #' @param Z an n x Q matrix of memberships
     vExpec_at = function(Z) {
-      ## E_q[log p(R | Z)] = sum_{(i,j) observed} sum_{q,l} tau_iq tau_jl log(psi_ql) + same on the
-      ## missing dyads with log(1 - psi_ql): the expectation of the log (not the log of the
-      ## expectation), consistent with the update of psi and with log_lambda, computed through
-      ## Z^T R Z and Z^T S Z, without any n x n matrix
-      sum(.block_counts(Z, private$R) * log(private$psi)) +
-        sum(.block_counts(Z, private$S) * log(1 - private$psi))
+      .loglik_rates(.block_counts(Z, private$R), .block_counts(Z, private$S), private$psi)
+    },
+    #' @description the term of the sampling in the update of the blocks: for each node i and
+    #'   block q, \eqn{\sum_j \sum_l Z_{jl} \log \psi_{ql}} over its observed dyads (i, j), plus
+    #'   the same with \eqn{\log(1 - \psi_{ql})} over its missing dyads
+    #' @param Z an n x Q matrix of memberships
+    log_lambda = function(Z) {
+      .dyad_block_term(private$R, Z, log(private$psi)) + .dyad_block_term(private$S, Z, log(1 - private$psi))
     }
   ),
   active = list(
@@ -345,15 +332,6 @@ blockDyadSampling_fit <-
     df = function(value) {
       Q <- ncol(private$psi)
       if (private$directed) Q^2 else Q * (Q + 1) / 2
-    },
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function(value) {self$vExpec_at(private$Z)},
-    #' @field log_lambda matrix, term for adjusting the imputation step which depends on the type of sampling
-    log_lambda = function(value) {
-      ## crossprod(R, Z) = t(R) %*% Z without forming the transpose of R
-      res <- private$R %*% private$Z %*% t(log(private$psi)) + private$S %*% private$Z %*% t(log(1 - private$psi)) +
-        Matrix::crossprod(private$R, private$Z) %*% log(private$psi) + Matrix::crossprod(private$S, private$Z) %*% log(1 - private$psi)
-      res
     }
   )
 )
@@ -362,10 +340,6 @@ blockDyadSampling_fit <-
 blockNodeSampling_fit <-
   R6::R6Class(classname = "blockNodeSampling_fit",
   inherit = networkSamplingNodes_fit,
-  private = list(
-    So     = NULL, ## sum_(i in Nobs ) Z_iq
-    Sm     = NULL  ## sum_(i in Nmiss) Z_iq
-  ),
   public = list(
     #' @description constructor
     #' @param blockInit n x Q matrix of initial block indicators
@@ -377,37 +351,30 @@ blockNodeSampling_fit <-
     #' @param Z probabilities of block memberships
     #' @param ... use for compatibility
     update_parameters = function(Z, ...) {
-      private$So  <- colSums(Z[ private$N_obs, , drop = FALSE])
-      private$Sm  <- colSums(Z[!private$N_obs, , drop = FALSE])
-      private$psi <- check_boundaries(private$So / (private$So + private$Sm))
+      private$Z   <- Z
+      So <- colSums(Z[ private$N_obs, , drop = FALSE]) # expected observed nodes in each block
+      Sm <- colSums(Z[!private$N_obs, , drop = FALSE]) # expected missing nodes
+      private$psi <- check_boundaries(So / (So + Sm))
     },
     #' @description permute the parameters indexed by the blocks, after the blocks of the SBM
     #'   were permuted
     #' @param o the permutation applied to the blocks (new block k is former block \code{o[k]})
     reorder = function(o) {
       private$psi <- private$psi[o]
-      private$So  <- private$So[o]
-      private$Sm  <- private$Sm[o]
+      private$Z   <- private$Z[, o, drop = FALSE]
       invisible(self)
     },
     #' @description the variational expectation of the log-likelihood of the sampling at given
     #'   memberships (used by the ICL, at the MAP memberships)
     #' @param Z an n x Q matrix of memberships
     vExpec_at = function(Z) {
-      c(crossprod(colSums(Z[ private$N_obs, , drop = FALSE]), log(private$psi)) +
-        crossprod(colSums(Z[!private$N_obs, , drop = FALSE]), log(1 - private$psi)))
-    }
-  ),
-  active = list(
-    #' @field vExpec variational expectation of the sampling
-    vExpec = function() {
-      res <- c(crossprod(private$So, log(private$psi)) +  crossprod(private$Sm, log(1 - private$psi)))
-      res
+      .loglik_rates(colSums(Z[private$N_obs, , drop = FALSE]), colSums(Z[!private$N_obs, , drop = FALSE]), private$psi)
     },
-    #' @field log_lambda double, term for adjusting the imputation step which depends on the type of sampling
-    log_lambda = function(value) {
-      res <- sapply(private$psi, function(psi) ifelse(private$N_obs, log(psi), log(1 - psi)))
-      res
+    #' @description the term of the sampling in the update of the blocks: \eqn{\log \psi_q} for
+    #'   an observed node, \eqn{\log(1 - \psi_q)} for a missing one
+    #' @param Z not used: the sampling of a node only depends on its own block
+    log_lambda = function(Z = NULL) {
+      sapply(private$psi, function(psi) ifelse(private$N_obs, log(psi), log(1 - psi)))
     }
   )
 )
@@ -502,14 +469,13 @@ degreeSampling_fit <-
                                     2 * h(private$ksi), private$D, private$psi[1], private$psi[2],
                                     private$directed)
       nu
-    }
-  ),
-  active = list(
-    #' @field vExpec lower bound of the variational expectation of the log-likelihood of the
+    },
+    #' @description lower bound of the variational expectation of the log-likelihood of the
     #'   sampling, by the bound of Jaakkola and Jordan: with x_i = a + b D_i,
     #'   \eqn{\log \sigma(x) \geq \log \sigma(\zeta) + (x - \zeta)/2 + h(\zeta)(x^2 - \zeta^2)}
     #'   and \eqn{\log(1 - \sigma(x)) = \log \sigma(x) - x}, in expectation over the imputations
-    vExpec = function() {
+    #' @param Z not used: the sampling depends on the imputations, not on the blocks
+    vExpec_at = function(Z = NULL) {
       a <- private$psi[1]; b <- private$psi[2]; z <- private$ksi; D <- private$D
       - sum((a + b * D)[!private$N_obs]) +
         sum(-log1p(exp(-z)) + (a + b * D - z) / 2 + h(z) * (a^2 + 2 * a * b * D + b^2 * private$D2 - z^2))

@@ -9,15 +9,6 @@ Class for fitting a block-node sampling
 \section{Super classes}{
 \code{\link[missSBM:networkSampling]{networkSampling}} -> \code{\link[missSBM:networkSampling_fit]{networkSampling_fit}} -> \code{\link[missSBM:networkSamplingNodes_fit]{networkSamplingNodes_fit}} -> \code{blockNodeSampling_fit}
 }
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{vExpec}}{variational expectation of the sampling}
-
-    \item{\code{log_lambda}}{double, term for adjusting the imputation step which depends on the type of sampling}
-  }
-  \if{html}{\out{</div>}}
-}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
@@ -25,6 +16,7 @@ Class for fitting a block-node sampling
     \item \href{#method-blockNodeSampling_fit-update_parameters}{\code{blockNodeSampling_fit$update_parameters()}}
     \item \href{#method-blockNodeSampling_fit-reorder}{\code{blockNodeSampling_fit$reorder()}}
     \item \href{#method-blockNodeSampling_fit-vExpec_at}{\code{blockNodeSampling_fit$vExpec_at()}}
+    \item \href{#method-blockNodeSampling_fit-log_lambda}{\code{blockNodeSampling_fit$log_lambda()}}
     \item \href{#method-blockNodeSampling_fit-clone}{\code{blockNodeSampling_fit$clone()}}
   }
 }
@@ -32,7 +24,6 @@ Class for fitting a block-node sampling
 <ul>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href='../../missSBM/html/networkSampling.html#method-networkSampling-print'><code>networkSampling$print()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-show'><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_imputation"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_imputation'><code>networkSampling_fit$update_imputation()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -110,6 +101,26 @@ memberships (used by the ICL, at the MAP memberships)
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{Z}}{an n x Q matrix of memberships}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-blockNodeSampling_fit-log_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-blockNodeSampling_fit-log_lambda}{}}}
+\subsection{\code{blockNodeSampling_fit$log_lambda()}}{
+  the term of the sampling in the update of the blocks: \eqn{\log \psi_q} for
+an observed node, \eqn{\log(1 - \psi_q)} for a missing one
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{blockNodeSampling_fit$log_lambda(Z = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{not used: the sampling of a node only depends on its own block}
     }
     \if{html}{\out{</div>}}
   }

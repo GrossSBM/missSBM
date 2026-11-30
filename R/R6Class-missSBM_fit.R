@@ -80,7 +80,7 @@ missSBM_fit <-
         e_step     = function(fixPointIter) {
           for (i in seq.int(fixPointIter)) {
             # update the variational parameters for block memberships (a.k.a tau)
-            private$SBM$update_blocks(log_lambda = private$sampling$log_lambda)
+            private$SBM$update_blocks(log_lambda = private$sampling$log_lambda(private$SBM$probMemberships))
           }
         },
         m_step     = function() private$m_step(),
@@ -100,7 +100,7 @@ missSBM_fit <-
     },
 
     ## the imputations of the missing dyads: those of the SBM, computed on demand
-    imputed_values = function() private$sampling$update_imputation(private$SBM$imputation),
+    imputed_values = function() private$SBM$imputation,
     ## the terms of the missing dyads in the bound, at the memberships Z (the current ones by
     ## default), and the entropy of their variational distribution: none when they are
     ## integrated out (overridden by 'degree')
@@ -333,7 +333,8 @@ missSBM_fit <-
         }
         cl <- private$SBM$memberships
         N  <- length(cl)
-        log_tau <- private$SBM$polish_log_tau(private$sampling$log_lambda, nu = self$imputations)
+        log_tau <- private$SBM$polish_log_tau(private$sampling$log_lambda(private$SBM$indMemberships),
+                                              nu = self$imputations)
 
         current_score <- log_tau[cbind(seq_len(N), cl)]
         log_tau[cbind(seq_len(N), cl)] <- -Inf # exclude the current class from the search

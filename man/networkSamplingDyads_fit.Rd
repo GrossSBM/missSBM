@@ -19,9 +19,9 @@ Virtual class of the fits of the sampling designs on the dyads
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href='../../missSBM/html/networkSampling.html#method-networkSampling-print'><code>networkSampling$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="log_lambda"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-log_lambda'><code>networkSampling_fit$log_lambda()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="reorder"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-reorder'><code>networkSampling_fit$reorder()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-show'><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_imputation"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_imputation'><code>networkSampling_fit$update_imputation()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="update_parameters"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-update_parameters'><code>networkSampling_fit$update_parameters()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="vExpec_at"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-vExpec_at'><code>networkSampling_fit$vExpec_at()</code></a></span></li>
 </ul>

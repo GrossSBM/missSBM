@@ -24,13 +24,6 @@ to dyad sampling, with one parameter.
   \describe{
     \item{\code{df}}{the number of parameters: 2, or 1 with a single block (p0 = p1)}
 
-    \item{\code{vExpec}}{variational expectation of the log-likelihood of the sampling, the missing
-dyads being integrated out given the blocks:
-\eqn{E_\tau[\log p(R \mid Y^o, Z)]}}
-
-    \item{\code{log_lambda}}{Q x Q matrix, the log-probability that a dyad between blocks q and l is
-missing, the term of the missing dyads in the update of the blocks}
-
     \item{\code{blockImputation}}{Q x Q matrix, the posterior probability that a missing dyad between
 blocks q and l is an edge, with the current parameters}
   }
@@ -41,9 +34,9 @@ blocks q and l is an edge, with the current parameters}
   \itemize{
     \item \href{#method-doubleStandardSampling_fit-initialize}{\code{doubleStandardSampling_fit$new()}}
     \item \href{#method-doubleStandardSampling_fit-update_parameters}{\code{doubleStandardSampling_fit$update_parameters()}}
-    \item \href{#method-doubleStandardSampling_fit-update_imputation}{\code{doubleStandardSampling_fit$update_imputation()}}
     \item \href{#method-doubleStandardSampling_fit-reorder}{\code{doubleStandardSampling_fit$reorder()}}
     \item \href{#method-doubleStandardSampling_fit-vExpec_at}{\code{doubleStandardSampling_fit$vExpec_at()}}
+    \item \href{#method-doubleStandardSampling_fit-log_lambda}{\code{doubleStandardSampling_fit$log_lambda()}}
     \item \href{#method-doubleStandardSampling_fit-clone}{\code{doubleStandardSampling_fit$clone()}}
   }
 }
@@ -99,29 +92,6 @@ observation rate (dyad sampling)}
 }
 
 \if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-doubleStandardSampling_fit-update_imputation"></a>}}
-\if{latex}{\out{\hypertarget{method-doubleStandardSampling_fit-update_imputation}{}}}
-\subsection{\code{doubleStandardSampling_fit$update_imputation()}}{
-  no imputation is needed along the VEM: the missing dyads are integrated out
-given the blocks (see the field \code{blockImputation})
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{doubleStandardSampling_fit$update_imputation(...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{...}}{use for compatibility}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    \code{NULL}
-  }
-}
-
-\if{html}{\out{<hr>}}
 \if{html}{\out{<a id="method-doubleStandardSampling_fit-reorder"></a>}}
 \if{latex}{\out{\hypertarget{method-doubleStandardSampling_fit-reorder}{}}}
 \subsection{\code{doubleStandardSampling_fit$reorder()}}{
@@ -146,10 +116,32 @@ were permuted
 \if{latex}{\out{\hypertarget{method-doubleStandardSampling_fit-vExpec_at}{}}}
 \subsection{\code{doubleStandardSampling_fit$vExpec_at()}}{
   the variational expectation of the log-likelihood of the sampling at given
-memberships (used by the ICL, at the MAP memberships)
+memberships, the missing dyads being integrated out given the blocks:
+\eqn{E_\tau[\log p(R \mid Y^o, Z)]}
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{doubleStandardSampling_fit$vExpec_at(Z)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{an n x Q matrix of memberships}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-doubleStandardSampling_fit-log_lambda"></a>}}
+\if{latex}{\out{\hypertarget{method-doubleStandardSampling_fit-log_lambda}{}}}
+\subsection{\code{doubleStandardSampling_fit$log_lambda()}}{
+  the term of the missing dyads in the update of the blocks: for each node i
+and block q, \eqn{\sum_j \sum_l Z_{jl} \log m_{ql}} over the missing dyads (i, j) (the
+observed dyads give a term that does not depend on the blocks)
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{doubleStandardSampling_fit$log_lambda(Z)}
     \if{html}{\out{</div>}}
   }
   \subsection{Arguments}{

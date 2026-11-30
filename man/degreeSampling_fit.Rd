@@ -9,31 +9,22 @@ Class for fitting a degree sampling
 \section{Super classes}{
 \code{\link[missSBM:networkSampling]{networkSampling}} -> \code{\link[missSBM:networkSampling_fit]{networkSampling_fit}} -> \code{\link[missSBM:networkSamplingNodes_fit]{networkSamplingNodes_fit}} -> \code{degreeSampling_fit}
 }
-\section{Active bindings}{
-  \if{html}{\out{<div class="r6-active-bindings">}}
-  \describe{
-    \item{\code{vExpec}}{lower bound of the variational expectation of the log-likelihood of the
-sampling, by the bound of Jaakkola and Jordan: with x_i = a + b D_i,
-\eqn{\log \sigma(x) \geq \log \sigma(\zeta) + (x - \zeta)/2 + h(\zeta)(x^2 - \zeta^2)}
-and \eqn{\log(1 - \sigma(x)) = \log \sigma(x) - x}, in expectation over the imputations}
-  }
-  \if{html}{\out{</div>}}
-}
 \section{Methods}{
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-degreeSampling_fit-initialize}{\code{degreeSampling_fit$new()}}
     \item \href{#method-degreeSampling_fit-update_parameters}{\code{degreeSampling_fit$update_parameters()}}
     \item \href{#method-degreeSampling_fit-update_imputation}{\code{degreeSampling_fit$update_imputation()}}
+    \item \href{#method-degreeSampling_fit-vExpec_at}{\code{degreeSampling_fit$vExpec_at()}}
     \item \href{#method-degreeSampling_fit-clone}{\code{degreeSampling_fit$clone()}}
   }
 }
 \if{html}{\out{<details open><summary>Inherited methods</summary>
 <ul>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling" data-id="print"><a href='../../missSBM/html/networkSampling.html#method-networkSampling-print'><code>networkSampling$print()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="log_lambda"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-log_lambda'><code>networkSampling_fit$log_lambda()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="reorder"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-reorder'><code>networkSampling_fit$reorder()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="show"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-show'><code>networkSampling_fit$show()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="missSBM" data-topic="networkSampling_fit" data-id="vExpec_at"><a href='../../missSBM/html/networkSampling_fit.html#method-networkSampling_fit-vExpec_at'><code>networkSampling_fit$vExpec_at()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}
@@ -93,6 +84,28 @@ parameters zeta of the bound of Jaakkola and Jordan, then (a, b)
     \describe{
       \item{\code{PI}}{the matrix of inter/intra class probability of connection}
       \item{\code{...}}{use for compatibility}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-degreeSampling_fit-vExpec_at"></a>}}
+\if{latex}{\out{\hypertarget{method-degreeSampling_fit-vExpec_at}{}}}
+\subsection{\code{degreeSampling_fit$vExpec_at()}}{
+  lower bound of the variational expectation of the log-likelihood of the
+sampling, by the bound of Jaakkola and Jordan: with x_i = a + b D_i,
+\eqn{\log \sigma(x) \geq \log \sigma(\zeta) + (x - \zeta)/2 + h(\zeta)(x^2 - \zeta^2)}
+and \eqn{\log(1 - \sigma(x)) = \log \sigma(x) - x}, in expectation over the imputations
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{degreeSampling_fit$vExpec_at(Z = NULL)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{Z}}{not used: the sampling depends on the imputations, not on the blocks}
     }
     \if{html}{\out{</div>}}
   }

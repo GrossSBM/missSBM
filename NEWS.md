@@ -25,8 +25,7 @@ This version changes the estimation of the missing-not-at-random designs and the
 - A new vignette, `vignette("case_study_frenchblog")`, follows a reduced form of the analysis of the French political blogosphere of the JSS article with the current version.
 - `estimateMissSBM()` and `observeNetwork()` check their arguments with informative messages.
 - `?estimateMissSBM` describes the parameters of every design and the model/design selection by the ICL.
-- The fits of the `double-standard` and `degree` samplings have their own classes, `missSBM_fit_doubleStandard` and `missSBM_fit_degree`, inheriting from `missSBM_fit`, which implements the designs whose missing dyads are integrated out given the blocks. Their objects remain `missSBM_fit` (same fields and methods, `inherits(fit, "missSBM_fit")` is `TRUE`). Internally, `missSBM_fit$new()` is limited to the other designs, and `new_missSBM_fit()` builds the fit of any design.
-- The internal class of the SBM fitted under the `double-standard` sampling is renamed `SimpleSBM_fit_doubleStandard` (formerly `SimpleSBM_fit_MNAR`, which suggested that it served all the MNAR designs), as `SimpleSBM_fit_degree` for `degree`: it is the class of `fittedSBM` for this design.
+- The fits of the `double-standard` and `degree` samplings are objects of classes `missSBM_fit_doubleStandard` and `missSBM_fit_degree`, which inherit from `missSBM_fit` (same fields and methods).
 
 ## Memory and speed
 
@@ -36,13 +35,12 @@ This version changes the estimation of the missing-not-at-random designs and the
 
 - `degree`: the imputations were not probabilities, the sampling parameters were estimated on wrong degrees (since 1.0.0), the variational parameter of the bound of Jaakkola and Jordan was truncated to [0, 1], which biased the sampling parameters (since 2018), and the ICL used an approximation above the expected log-likelihood of the sampling instead of its bound.
 - `block-dyad`: the expected log-likelihood of the sampling was the log of an expectation, which overestimated the objective and the ICL.
-- `block-dyad`: the observation rate between two different blocks q and l was divided by a wrong number of dyads (n_q n_l - n_q instead of n_q n_l), which biased it by about 1/n_l and made it asymmetric in an undirected network. The M-step now maximizes the bound. In an undirected network, the sampling has Q(Q+1)/2 parameters in the penalty of the ICL, not Q^2.
+- `block-dyad`: the observation rates between two different blocks were slightly biased (wrong count of dyads), and asymmetric in an undirected network, where the ICL also counted Q^2 sampling parameters instead of Q(Q+1)/2.
 - `block-node` and `block-dyad`: the sampling parameters were not reordered with the blocks of the SBM, so that `fittedSampling$parameters` and `coef()` did not match `fittedSBM`.
 - `imputedNetwork` now gives the imputations at the final parameters (they came from the last iteration of the variational EM).
 - Covariates in the SBM: the M-step could fail when two blocks had no edge between them, as the connectivity reached 0 exactly; it is now bounded away from 0 and 1, as without covariates.
 - `summary()` of a `missSBM_collection` failed; it now prints the collection, as for a fit.
 - The `war` data sets were stored by an old version of igraph, which printed a conversion message when used.
-- Tests: the reference tests against `sbm` run sequentially (`nbCores = 1`), avoiding a segfault on macOS (`r-oldrel-macos-arm64`).
 
 # missSBM 1.1.0 (2026-07-21)
 

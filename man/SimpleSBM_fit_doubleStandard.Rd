@@ -8,7 +8,9 @@ depending on the value of each dyad).}
 The missing dyads are integrated out given the blocks. A dyad between blocks q and l is
 missing with probability \eqn{m_{ql} = \pi_{ql}(1 - p_1) + (1 - \pi_{ql})(1 - p_0)}, where
 \eqn{(p_0, p_1)} are the parameters of the sampling: the update of the blocks gets the term
-\eqn{\sum_{j} \sum_l \tau_{jl} \log m_{ql}} over the missing dyads (i, j). The missing dyads
+\eqn{\sum_{j} \sum_l \tau_{jl} \log m_{ql}} over the missing dyads (i, j), given by the sampling
+(\code{log_lambda()} of \link{doubleStandardSampling_fit}), as for the samplings depending on the
+blocks. The missing dyads
 tie the connectivity to \eqn{(p_0, p_1)}: the M-step maximizes over the three jointly, by EM
 on the missing dyads (the posterior probability that a missing dyad between blocks q and l
 is an edge is \eqn{\nu_{ql} = \pi_{ql}(1 - p_1) / m_{ql}}), iterated to convergence, all in
@@ -23,8 +25,6 @@ It is not designed to be called directly by the user.
 \subsection{Public methods}{
   \itemize{
     \item \href{#method-SimpleSBM_fit_doubleStandard-update_parameters}{\code{SimpleSBM_fit_doubleStandard$update_parameters()}}
-    \item \href{#method-SimpleSBM_fit_doubleStandard-update_blocks}{\code{SimpleSBM_fit_doubleStandard$update_blocks()}}
-    \item \href{#method-SimpleSBM_fit_doubleStandard-polish_log_tau}{\code{SimpleSBM_fit_doubleStandard$polish_log_tau()}}
     \item \href{#method-SimpleSBM_fit_doubleStandard-clone}{\code{SimpleSBM_fit_doubleStandard$clone()}}
   }
 }
@@ -40,8 +40,10 @@ It is not designed to be called directly by the user.
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="doVEM"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-doVEM'><code>SimpleSBM_fit$doVEM()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="get_state"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-get_state'><code>SimpleSBM_fit$get_state()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="initialize"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-initialize'><code>SimpleSBM_fit$initialize()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="polish_log_tau"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-polish_log_tau'><code>SimpleSBM_fit$polish_log_tau()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="reorder"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-reorder'><code>SimpleSBM_fit$reorder()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit" data-id="set_state"><a href='../../missSBM/html/SimpleSBM_fit.html#method-SimpleSBM_fit-set_state'><code>SimpleSBM_fit$set_state()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit_noCov" data-id="update_blocks"><a href='../../missSBM/html/SimpleSBM_fit_noCov.html#method-SimpleSBM_fit_noCov-update_blocks'><code>SimpleSBM_fit_noCov$update_blocks()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit_noCov" data-id="vExpec_at"><a href='../../missSBM/html/SimpleSBM_fit_noCov.html#method-SimpleSBM_fit_noCov-vExpec_at'><code>SimpleSBM_fit_noCov$vExpec_at()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="missSBM" data-topic="SimpleSBM_fit_noCov" data-id="vExpec_imputed"><a href='../../missSBM/html/SimpleSBM_fit_noCov.html#method-SimpleSBM_fit_noCov-vExpec_imputed'><code>SimpleSBM_fit_noCov$vExpec_imputed()</code></a></span></li>
 </ul>
@@ -74,52 +76,6 @@ on the missing dyads}
   \subsection{Returns}{
     invisibly, the updated (p0, p1), or \code{NULL} if the SBM is fitted on the
 observed dyads
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-SimpleSBM_fit_doubleStandard-update_blocks"></a>}}
-\if{latex}{\out{\hypertarget{method-SimpleSBM_fit_doubleStandard-update_blocks}{}}}
-\subsection{\code{SimpleSBM_fit_doubleStandard$update_blocks()}}{
-  update variational estimation of blocks (VE-step)
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{SimpleSBM_fit_doubleStandard$update_blocks(log_lambda = 0)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{log_lambda}}{Q x Q matrix, the log-probability that a dyad between blocks q and l is
-missing (field \code{log_lambda} of \link{doubleStandardSampling_fit})}
-    }
-    \if{html}{\out{</div>}}
-  }
-}
-
-\if{html}{\out{<hr>}}
-\if{html}{\out{<a id="method-SimpleSBM_fit_doubleStandard-polish_log_tau"></a>}}
-\if{latex}{\out{\hypertarget{method-SimpleSBM_fit_doubleStandard-polish_log_tau}{}}}
-\subsection{\code{SimpleSBM_fit_doubleStandard$polish_log_tau()}}{
-  for each node, the log-likelihood of the observed data it would contribute
-to each class if hard-assigned there (parameters held fixed), used to decide node-swap
-moves in \code{missSBM_fit$polish()}.
-  \subsection{Usage}{
-    \if{html}{\out{<div class="r">}}
-    \preformatted{SimpleSBM_fit_doubleStandard$polish_log_tau(log_lambda = 0, ...)}
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Arguments}{
-    \if{html}{\out{<div class="arguments">}}
-    \describe{
-      \item{\code{log_lambda}}{Q x Q matrix, the log-probability that a dyad between blocks q and l is
-missing}
-      \item{\code{...}}{additional arguments, not used}
-    }
-    \if{html}{\out{</div>}}
-  }
-  \subsection{Returns}{
-    an N x Q matrix
   }
 }
 

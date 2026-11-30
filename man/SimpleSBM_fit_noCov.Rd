@@ -75,8 +75,9 @@ It is not designed to be called directly by the user.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{log_lambda}}{term of the sampling design depending on the blocks ('block-node' and
-'block-dyad'), added to the update of the blocks; 0 for the other designs}
+      \item{\code{log_lambda}}{n x Q matrix, the term of the sampling in the update of the blocks
+(\code{log_lambda()} of the sampling: 'block-node', 'block-dyad', 'double-standard'),
+added to the term of the observed dyads; 0 when the sampling does not depend on the blocks}
       \item{\code{...}}{additional arguments, only required for MNAR cases}
     }
     \if{html}{\out{</div>}}
