@@ -36,6 +36,7 @@ This version changes the estimation of the missing-not-at-random designs and the
 
 - `degree`: the imputations were not probabilities, the sampling parameters were estimated on wrong degrees (since 1.0.0), the variational parameter of the bound of Jaakkola and Jordan was truncated to [0, 1], which biased the sampling parameters (since 2018), and the ICL used an approximation above the expected log-likelihood of the sampling instead of its bound.
 - `block-dyad`: the expected log-likelihood of the sampling was the log of an expectation, which overestimated the objective and the ICL.
+- `block-dyad`: the observation rate between two different blocks q and l was divided by a wrong number of dyads (n_q n_l - n_q instead of n_q n_l), which biased it by about 1/n_l and made it asymmetric in an undirected network. The M-step now maximizes the bound. In an undirected network, the sampling has Q(Q+1)/2 parameters in the penalty of the ICL, not Q^2.
 - `block-node` and `block-dyad`: the sampling parameters were not reordered with the blocks of the SBM, so that `fittedSampling$parameters` and `coef()` did not match `fittedSBM`.
 - `imputedNetwork` now gives the imputations at the final parameters (they came from the last iteration of the variational EM).
 - Covariates in the SBM: the M-step could fail when two blocks had no edge between them, as the connectivity reached 0 exactly; it is now bounded away from 0 and 1, as without covariates.
