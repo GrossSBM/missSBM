@@ -26,7 +26,7 @@ test_that("missSBM with covariates and dyad sampling works", {
   cl <- partlyObservedNet$clustering(Q)[[1]]
 
   ## Perform inference
-  missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, "covar-dyad", cl, TRUE)
+  missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, "covar-dyad", cl, TRUE)
   out <- missSBM$doVEM(control)
 
   ## Sanity check
@@ -61,7 +61,7 @@ test_that("missSBM with covariates and dyad sampling works", {
   cl <- partlyObservedNet$clustering(Q)[[1]]
 
   ## Perform inference
-  missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, "dyad", cl, TRUE)
+  missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, "dyad", cl, TRUE)
   out <- missSBM$doVEM(control)
 
   ## Sanity check
@@ -105,7 +105,7 @@ test_that("miss SBM with covariates and node sampling works", {
   cl <- partlyObservedNet$clustering(Q)[[1]]
 
   ## Perform inference
-  missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, "covar-node", cl, TRUE)
+  missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, "covar-node", cl, TRUE)
   out <- missSBM$doVEM(control)
 
   ## Sanity check
@@ -139,7 +139,7 @@ test_that("miss SBM with covariates and node sampling works", {
   cl <- partlyObservedNet$clustering(Q)[[1]]
 
   ## Perform inference
-  missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, "node", cl, TRUE)
+  missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, "node", cl, TRUE)
   out <- missSBM$doVEM(control)
 
   ## Sanity check

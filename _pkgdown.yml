@@ -28,6 +28,8 @@ reference:
     resulting from the the top-level function estimateMissSBM().
   contents:
     - '`missSBM_fit`'
+    - '`missSBM_fit_doubleStandard`'
+    - '`missSBM_fit_degree`'
     - '`coef.missSBM_fit`'
     - '`fitted.missSBM_fit`'
     - '`predict.missSBM_fit`'

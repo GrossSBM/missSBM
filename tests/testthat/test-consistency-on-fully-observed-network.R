@@ -26,7 +26,7 @@ test_that("SimpleSBM_fit_missSBM and missSBMfit are coherent", {
   my_SBM$ICL
 
   ## using missSBM_fit class
-  my_missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, netSampling = "node", clusterInit = cl0)
+  my_missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, netSampling = "node", clusterInit = cl0)
   my_missSBM$doVEM(control)
   my_missSBM$fittedSBM$ICL
 

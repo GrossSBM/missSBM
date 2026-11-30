@@ -35,7 +35,7 @@ brute_force_bound <- function(fit, A, directed) {
 test_that("the bound integrates the missing dyads out exactly (undirected and directed)", {
   for (directed in c(FALSE, TRUE)) {
     sim <- sim_ds(1, n = 30, directed = directed)
-    fit <- missSBM_fit$new(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
+    fit <- new_missSBM_fit(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
     fit$doVEM(list(threshold = 1e-4, maxIter = 3, fixPointIter = 1, trace = FALSE))
     ## soft memberships: the check covers the bilinear forms in tau
     expect_true(any(fit$fittedSBM$probMemberships > 1e-3 & fit$fittedSBM$probMemberships < 1 - 1e-3))
@@ -57,7 +57,7 @@ test_that("the clustering and the sampling parameters are recovered, the bound i
 
 test_that("the joint M-step on (theta, p0, p1) is iterated to convergence", {
   sim <- sim_ds(3)
-  fit <- missSBM_fit$new(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
+  fit <- new_missSBM_fit(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
   fit$doVEM(ctrl_vem)
   ## a fixed point: one more M-step from the current parameters leaves them unchanged
   theta <- fit$fittedSBM$connectParam$mean
@@ -69,7 +69,7 @@ test_that("the joint M-step on (theta, p0, p1) is iterated to convergence", {
 
 test_that("the imputed network averages the posterior given the blocks at the missing dyads", {
   sim <- sim_ds(4, n = 60)
-  fit <- missSBM_fit$new(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
+  fit <- new_missSBM_fit(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
   fit$doVEM(ctrl_vem)
   tau <- fit$fittedSBM$probMemberships
   expected <- tau %*% fit$fittedSampling$blockImputation %*% t(tau)
@@ -83,7 +83,7 @@ test_that("the imputed network averages the posterior given the blocks at the mi
 
 test_that("missing at random: p0 and p1 are estimated close to each other", {
   sim <- sim_ds(5, psi = c(.5, .5))
-  fit <- missSBM_fit$new(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
+  fit <- new_missSBM_fit(missSBM:::partlyObservedNetwork$new(sim$A), "double-standard", sim$sbm$memberships)
   fit$doVEM(ctrl_vem)
   expect_lt(abs(diff(fit$fittedSampling$parameters)), 0.05)
 })

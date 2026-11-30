@@ -28,7 +28,7 @@ test_that("missSBM and class missSBM-fit are coherent", {
     control <- list(threshold = 1e-3, maxIter = 100, fixPointIter = 5, trace = 0, iterates = 0)
 
     ## Perform inference with internal classes
-    missSBM <- missSBM:::missSBM_fit$new(partlyObservedNet, sampling, cl0, TRUE)
+    missSBM <- missSBM:::new_missSBM_fit(partlyObservedNet, sampling, cl0, TRUE)
     out_missSBM <- missSBM$doVEM(control)
 
     ## Perform inference with the top level function ('double-standard' warns that it is not

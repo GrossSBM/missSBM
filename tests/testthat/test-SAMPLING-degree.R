@@ -102,7 +102,7 @@ small_degree_fit <- function(seed, n = 60, maxIter = 100, threshold = 1e-6) {
   A   <- missSBM::observeNetwork(sim$networkData, "degree", c(-1.5, .2))
   pon <- missSBM:::partlyObservedNetwork$new(A)
   ## the initial glm of (a, b) can separate perfectly on a small network
-  fit <- suppressWarnings(missSBM:::missSBM_fit$new(pon, "degree", sim$memberships))
+  fit <- suppressWarnings(missSBM:::new_missSBM_fit(pon, "degree", sim$memberships))
   fit$doVEM(list(threshold = threshold, maxIter = maxIter, fixPointIter = 3, trace = FALSE))
   list(fit = fit, pon = pon)
 }

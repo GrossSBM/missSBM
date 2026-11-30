@@ -175,7 +175,7 @@ missSBM_collection <-
       if (control$trace) cat(" Initialization of", length(clusterInit), "model(s).", "\n")
       private$missSBM_fit <- lapply(clusterInit,
         function(cl0) {
-          missSBM_fit$new(partlyObservedNet, sampling, cl0, control$useCov)
+          new_missSBM_fit(partlyObservedNet, sampling, cl0, control$useCov)
         }
       )
     },
