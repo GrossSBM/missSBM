@@ -31,9 +31,6 @@ authors:
   - family-names: Léger
     given-names: Jean-Benoist
     email: jbleger@hds.utc.fr
-  - family-names: Gindraud
-    given-names: François
-    email: francois.gindraud@gmail.com
 preferred-citation:
   type: article
   title: "missSBM: An R Package for Handling Missing Values in the Stochastic Block Model"
