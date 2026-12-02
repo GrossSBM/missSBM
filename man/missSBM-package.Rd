@@ -58,8 +58,7 @@ Authors:
 
 Other contributors:
 \itemize{
-  \item Jean-Benoist Léger \email{jbleger@hds.utc.fr} (provided C++ implementaion of K-means) [contributor]
-  \item François Gindraud \email{francois.gindraud@gmail.com} (provided C++ interface to NLopt) [contributor]
+  \item Jean-Benoist Léger \email{jbleger@hds.utc.fr} (provided C++ implementation of K-means) [contributor]
   \item großBM team [contributor]
 }
 
