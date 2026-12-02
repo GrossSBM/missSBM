@@ -1,4 +1,4 @@
-# missSBM 1.2.0
+# missSBM 1.2.0 (2026-12-02)
 
 This version changes the estimation of the missing-not-at-random designs and the ICL: the results of `block-node`, `block-dyad`, `double-standard` and `degree`, and the models selected for all the designs, can differ from those of missSBM 1.1.0. To reproduce former results, install missSBM 1.1.0 (e.g., `remotes::install_version("missSBM", "1.1.0")`).
 
