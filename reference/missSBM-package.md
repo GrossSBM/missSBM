@@ -101,11 +101,8 @@ Authors:
 
 Other contributors:
 
-- Jean-Benoist Léger <jbleger@hds.utc.fr> (provided C++ implementaion of
-  K-means) \[contributor\]
-
-- François Gindraud <francois.gindraud@gmail.com> (provided C++
-  interface to NLopt) \[contributor\]
+- Jean-Benoist Léger <jbleger@hds.utc.fr> (provided C++ implementation
+  of K-means) \[contributor\]
 
 - großBM team \[contributor\]
 

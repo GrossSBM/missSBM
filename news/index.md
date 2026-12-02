@@ -1,6 +1,6 @@
 # Changelog
 
-## missSBM 1.2.0
+## missSBM 1.2.0 (2026-12-02)
 
 This version changes the estimation of the missing-not-at-random designs
 and the ICL: the results of `block-node`, `block-dyad`,

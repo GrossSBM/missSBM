@@ -11,10 +11,7 @@
 - **Timothée Tabouy**. Author.
 
 - **Jean-Benoist Léger**. Contributor.  
-  provided C++ implementaion of K-means
-
-- **François Gindraud**. Contributor.  
-  provided C++ interface to NLopt
+  provided C++ implementation of K-means
 
 - **großBM team**. Contributor.
 
