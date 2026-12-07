@@ -41,8 +41,19 @@ test_that("SimpleSBM_fit_missSBM and missSBMfit are coherent", {
 
   ## the same ICL (at the MAP memberships), but for the parameter of the sampling (every node is
   ## observed: its expected log-likelihood is 0)
-  ## (the three fits start from the same clustering and run the same VEM)
+  ## (the two fits start from the same clustering and run the same VEM)
   expect_equal(my_missSBM$ICL, my_missSBM$fittedSBM$ICL + log(ncol(A)))
   expect_equal(my_missSBM$ICL, my_SBM$ICL + log(ncol(A)), tolerance = 1e-6)
-  expect_equal(unname(my_collection$ICL), my_SBM$ICL + log(ncol(A)), tolerance = 1e-6)
+
+  ## the collection runs the same VEM, then repair(): a fit whose VEM emptied a class is refitted
+  ## from a repaired clustering (moving a node drawn at random). Whether the VEM empties a class
+  ## depends on the platform here: the graph of the second-order paths of this network has several
+  ## connected components, so the leading eigenvalue of the spectral clustering is multiple and
+  ## the initial clustering depends on the rounding errors of the eigensolver.
+  if (missSBM:::is_degenerate(my_missSBM)) {
+    expect_false(missSBM:::is_degenerate(my_collection$models[[1]]))
+    expect_lt(unname(my_collection$ICL), my_missSBM$ICL)
+  } else {
+    expect_equal(unname(my_collection$ICL), my_SBM$ICL + log(ncol(A)), tolerance = 1e-6)
+  }
 })
