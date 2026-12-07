@@ -1,18 +1,15 @@
-# missSBM 1.2.0
+# missSBM 1.2.1
 
-Update of missSBM 1.1.0 (1.1.1 was prepared but not submitted; its fix is included).
-
-- The estimation of the missing-not-at-random sampling designs and the model selection by the
-  ICL change (see NEWS.md): the results of some designs, and the selected models, can differ from
-  those of 1.1.0.
-- Memory and speed: no n x n matrix for the designs without covariates, several computations in
-  C++.
-- Bug fixes, including the check failure found by CRAN on r-oldrel-macos-arm64 after 1.1.0 was
-  accepted (a segfault in two test files building a reference model with `blockmodels`, through
-  `sbm`, in parallel with fork-based `mclapply`): these tests now run sequentially
-  (`nbCores = 1`).
-  (https://www.r-project.org/nosvn/R.check/r-oldrel-macos-arm64/missSBM-00check.html)
-- A new vignette.
+Fixes the test failure of missSBM 1.2.0 on r-devel-linux-x86_64-debian-gcc,
+r-devel-linux-x86_64-fedora-clang, r-devel-linux-x86_64-fedora-gcc and r-release-linux-x86_64
+(https://cran.r-project.org/web/checks/check_results_missSBM.html), in
+`test-consistency-on-fully-observed-network.R`. The test compared the ICL of a collection of
+models, which repairs a fit whose variational EM empties a class, to that of a single fit without
+this repair. On the network of the test, the initial spectral clustering depends on rounding
+errors (the leading eigenvalue is multiple, the graph having several connected components): on
+these machines, the variational EM emptied a class and only the collection repaired it. The test
+now accounts for the repair. The failure was reproduced locally by rotating the basis of the
+eigenspace. No change in the code of the package.
 
 ## Tested environments
 
@@ -23,7 +20,12 @@ Update of missSBM 1.1.0 (1.1.1 was prepared but not submitted; its fix is includ
 
 ## R CMD check results
 
-0 errors | 0 warnings | 1 note
+0 errors | 0 warnings | 2 notes
+
+* checking CRAN incoming feasibility ... NOTE
+  Days since last update: 5
+
+  This update fixes the test failure of 1.2.0 on the CRAN machines (see above).
 
 * checking compilation flags used ... NOTE
   Compilation used the following non-portable flag(s): '-mno-omit-leaf-frame-pointer'
@@ -33,4 +35,4 @@ Update of missSBM 1.1.0 (1.1.1 was prepared but not submitted; its fix is includ
 ## Reverse dependencies
 
 gsbm (Suggests) uses missSBM in its vignette (`estimateMissSBM(A, 1:10, "node")`): this call is
-unchanged in missSBM 1.2.0.
+unchanged in missSBM 1.2.1.
