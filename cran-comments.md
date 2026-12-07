@@ -1,7 +1,9 @@
 # missSBM 1.2.1
 
-Fixes the test failure of missSBM 1.2.0 on r-devel-linux-x86_64-debian-gcc,
-r-devel-linux-x86_64-fedora-clang, r-devel-linux-x86_64-fedora-gcc and r-release-linux-x86_64
+This update was requested by the CRAN team, who reported the test failure of missSBM 1.2.0 on
+the CRAN check machines and asked to correct it before 2027-01-11. It fixes the failure on
+r-devel-linux-x86_64-debian-gcc, r-devel-linux-x86_64-fedora-clang,
+r-devel-linux-x86_64-fedora-gcc and r-release-linux-x86_64
 (https://cran.r-project.org/web/checks/check_results_missSBM.html), in
 `test-consistency-on-fully-observed-network.R`. The test compared the ICL of a collection of
 models, which repairs a fit whose variational EM empties a class, to that of a single fit without
@@ -25,7 +27,8 @@ eigenspace. No change in the code of the package.
 * checking CRAN incoming feasibility ... NOTE
   Days since last update: 5
 
-  This update fixes the test failure of 1.2.0 on the CRAN machines (see above).
+  This quick update was requested by the CRAN team, to fix the test failure of 1.2.0 on the
+  CRAN machines (see above).
 
 * checking compilation flags used ... NOTE
   Compilation used the following non-portable flag(s): '-mno-omit-leaf-frame-pointer'
