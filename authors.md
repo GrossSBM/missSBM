@@ -18,7 +18,7 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/grossSBM/missSBM/blob/master/inst/CITATION)
+[`inst/CITATION`](https://github.com/grossSBM/missSBM/blob/v1.2.0/inst/CITATION)
 
 Barbillon P, Chiquet J, Tabouy T (2022). “missSBM: An R Package for
 Handling Missing Values in the Stochastic Block Model.” *Journal of

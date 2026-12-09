@@ -1,15 +1,5 @@
 # Changelog
 
-## missSBM 1.2.1
-
-- Tests: a test compared the ICL of a collection, whose models are
-  repaired when the variational EM empties a class, to that of a single
-  fit without this repair. On the network of the test, the initial
-  spectral clustering depends on the platform (its leading eigenvalue is
-  multiple), and the variational EM emptied a class on some CRAN
-  machines. The test now accounts for the repair. No change in the
-  package.
-
 ## missSBM 1.2.0 (2026-12-02)
 
 CRAN release: 2026-12-02
